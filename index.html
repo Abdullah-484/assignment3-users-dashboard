@@ -7,42 +7,20 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="login" class="login">
-    <div class="login-art">
-      <div class="brand"><span class="brand-mark">P</span> PeopleHub</div>
-      <div class="art-content"><span class="eyebrow">USER MANAGEMENT</span><h1>Get to know<br>your people.</h1><p>Manage your contacts and profile information in one secure workspace.</p>
-      <div class="art-card"><span class="art-icon">✓</span><div><b>Cloud-connected workspace</b><small>Powered by Supabase</small></div></div></div>
-      <small>Web Technology · Assignment 03</small>
-    </div>
-    <section class="login-panel">
-      <div class="login-box">
-        <span class="brand-mark mobile-brand">P</span>
-        <span class="eyebrow">ADMIN ACCESS</span><h2>Welcome back.</h2>
-        <p>Enter your administrator email to receive a secure sign-in link.</p>
-        <form id="loginForm">
-          <label>Email address<input id="loginEmail" type="email" placeholder="admin@example.com" autocomplete="username" required></label>
-          <button id="loginButton" class="primary full">Send sign-in link <span>→</span></button>
-          <p id="loginMessage" class="error" role="alert"></p>
-        </form>
-        <p class="login-note"><span class="green-dot"></span> Passwordless authentication via Supabase</p>
-      </div>
-    </section>
-  </main>
-
-  <div id="dashboard" class="layout" hidden>
+  <div id="dashboard" class="layout">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">P</span><span>PeopleHub<small>ADMIN WORKSPACE</small></span></div>
+      <div class="brand"><span class="brand-mark">P</span><span>PeopleHub<small>USER WORKSPACE</small></span></div>
       <div class="side-heading">WORKSPACE</div>
       <button id="overviewNav" class="nav active"><span>▦</span> User directory</button>
       <a class="nav" href="https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm/editor" target="_blank" rel="noopener"><span>▤</span> Database</a>
       <a class="nav" href="https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm/storage/files" target="_blank" rel="noopener"><span>▧</span> Image storage</a>
       <a class="nav" href="https://github.com/Abdullah-484/assignment3-users-dashboard" target="_blank" rel="noopener"><span>⌘</span> Source code</a>
-      <div class="sidebar-bottom"><div class="db-card"><span class="green-dot"></span><div><strong>Supabase</strong><small id="sideStatus">Connecting…</small></div></div><button id="logout" class="nav"><span>↪</span> Sign out</button></div>
+      <div class="sidebar-bottom"><div class="db-card"><span class="green-dot"></span><div><strong>Supabase</strong><small id="sideStatus">Connecting…</small></div></div><button id="logout" class="nav" hidden><span>↪</span> Sign out</button></div>
     </aside>
     <section class="main">
-      <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <b>Users</b></div><div class="admin"><div class="admin-avatar">A</div><div><b>Administrator</b><small id="adminEmail"></small></div></div></header>
+      <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <b>Users</b></div><div class="admin"><button id="adminAccess" class="outline" type="button">Admin access</button><div class="admin-avatar">A</div><div><b id="accessLabel">Visitor</b><small id="adminEmail">View directory</small></div></div></header>
       <div class="content">
-        <div class="page-heading"><div><span class="eyebrow">PEOPLE DIRECTORY</span><h1>Users</h1><p>View and manage all profiles in your connected database.</p></div><button id="addUser" class="primary"><span class="plus">+</span> Add user</button></div>
+        <div class="page-heading"><div><span class="eyebrow">PEOPLE DIRECTORY</span><h1>Users</h1><p>View profiles directly from your connected database.</p></div><button id="addUser" class="primary"><span class="plus">+</span> Add user</button></div>
         <div class="stats">
           <article class="stat"><div class="stat-icon blue">♙</div><div><small>Total users</small><strong id="totalUsers">—</strong></div></article>
           <article class="stat"><div class="stat-icon mint">↗</div><div><small>Added this week</small><strong id="recentUsers">—</strong></div></article>
@@ -63,6 +41,14 @@
     </section>
   </div>
 
+  <dialog id="login" class="dialog compact">
+    <div class="dialog-head"><div><h2>Admin verification</h2><p>Viewing profiles requires no login. Verify your email only to save changes.</p></div><button class="close" id="closeLogin" aria-label="Close">×</button></div>
+    <form id="loginForm">
+      <label>Administrator email<input id="loginEmail" type="email" placeholder="Enter your authorized email" autocomplete="username" required></label>
+      <button id="loginButton" class="primary full">Send sign-in link <span>→</span></button>
+      <p id="loginMessage" class="error" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="editor" class="dialog">
     <div class="dialog-head"><div><h2 id="formTitle">Add user</h2><p>Changes are saved directly to Supabase.</p></div><button class="close" id="closeEditor" aria-label="Close">×</button></div>
     <form id="userForm">
@@ -70,7 +56,7 @@
       <label>Full name<input id="name" maxlength="100" placeholder="e.g. Ali Khan" required></label>
       <label>Email address<input id="email" type="email" placeholder="ali@example.com" required></label>
       <div class="field-row"><label>City / Location<input id="city" placeholder="Lahore, Pakistan" required></label><label>Phone number<input id="phone" type="tel" placeholder="+92 300 1234567" required></label></div>
-      <p id="formMessage" class="error" role="alert"></p>
+      <label class="publish-choice"><input type="checkbox" id="publicProfile"> Publish this fictional demo profile in the public directory <small>Only enable for fictional or authorized public details and pictures. Unchecked profiles stay private to the admin.</small></label><p id="formMessage" class="error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="outline" id="cancelEditor">Cancel</button><button id="saveUser" class="primary">Save user</button></div>
     </form>
   </dialog>

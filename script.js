@@ -75,7 +75,7 @@ function renderUsers() {
 
 // READ: fetch each record from Supabase, not from HTML.
 async function loadUsers() {
-  if (!session) return;
+  if (!client) return;
   const version = ++loadVersion;
   $("refresh").disabled = true;
   try {
@@ -89,12 +89,12 @@ async function loadUsers() {
       }
       return { ...user, photoUrl };
     }));
-    if (version !== loadVersion || !session) return;
+    if (version !== loadVersion) return;
     users = records;
     renderUsers();
     setConnection(realtime ? "Live updates on" : "Database connected", true);
   } catch (error) {
-    if (version !== loadVersion || !session) return;
+    if (version !== loadVersion) return;
     $("dashboardMessage").textContent = "Could not load users: " + error.message;
     setConnection("Connection error", false);
   } finally {
@@ -102,41 +102,55 @@ async function loadUsers() {
   }
 }
 
-// AUTH: only the approved Supabase Auth user can enter.
+// Visitors can read published profiles; verified administrators can make changes.
+function requestAdmin() {
+  $("loginMessage").textContent = "";
+  if (!$("login").open) $("login").showModal();
+}
+$("adminAccess").onclick = requestAdmin;
+$("closeLogin").onclick = () => $("login").close();
+async function subscribeUsers() {
+  if (channel) await client.removeChannel(channel);
+  channel = client.channel("peoplehub-changes").on("postgres_changes", {
+    event: "*", schema: "public", table: "managed_users"
+  }, () => loadUsers()).subscribe(status => {
+    realtime = status === "SUBSCRIBED";
+    if (realtime) setConnection("Live updates on", true);
+  });
+}
 async function startSession(newSession) {
   if (!newSession || !client || starting || session) return;
   starting = true;
   const { data, error } = await client.from("dashboard_admins").select("user_id").eq("user_id",newSession.user.id).maybeSingle();
   if (error || !data) {
-    $("loginMessage").textContent = error ? "Could not verify access. " + error.message : "This account is not authorized.";
+    notify(error ? "Could not verify access: " + error.message : "This account is not authorized.", true);
     await client.auth.signOut();
     starting = false;
     return;
   }
   session = newSession;
   starting = false;
-  $("login").hidden = true;
-  $("dashboard").hidden = false;
+  if ($("login").open) $("login").close();
+  $("accessLabel").textContent = "Administrator";
   $("adminEmail").textContent = session.user.email;
+  $("adminAccess").hidden = true;
+  $("logout").hidden = false;
   $("loginMessage").textContent = "";
   await loadUsers();
-  // Auto-refresh when another signed-in tab changes the database.
-  if (channel) await client.removeChannel(channel);
-  channel = client.channel("peoplehub-changes").on("postgres_changes", {
-    event: "*", schema: "public", table: "managed_users"
-  }, () => loadUsers()).subscribe(status => {
-    realtime = status === "SUBSCRIBED";
-    if (session && realtime) setConnection("Live updates on", true);
-  });
+  await subscribeUsers();
 }
-function resetSession() {
+async function resetSession() {
   session = null; loadVersion++;
   users = [];
-  if (channel) client.removeChannel(channel);
+  if (channel) await client.removeChannel(channel);
   channel = null; realtime = false; starting = false;
-  $("dashboard").hidden = true;
-  $("login").hidden = false;
+  $("accessLabel").textContent = "Visitor";
+  $("adminEmail").textContent = "View directory";
+  $("adminAccess").hidden = false;
+  $("logout").hidden = true;
   $("users").replaceChildren();
+  await loadUsers();
+  await subscribeUsers();
 }
 $("loginForm").onsubmit = async event => {
   event.preventDefault();
@@ -161,7 +175,6 @@ $("loginForm").onsubmit = async event => {
 $("logout").onclick = async () => {
   const { error } = await client.auth.signOut();
   if (error) notify(error.message, true);
-  else resetSession();
 };
 $("refresh").onclick = loadUsers;
 $("search").oninput = renderUsers;
@@ -197,12 +210,14 @@ function setPreview(user) {
   $("photoPreview").replaceWith(el);
 }
 function openEditor(user = null) {
+  if (!session) { requestAdmin(); return; }
   currentEdit = user;
   clearPreview();
   $("userForm").reset();
   $("formTitle").textContent = user ? "Edit user" : "Add user";
   $("formMessage").textContent = "";
   for (const field of ["name","email","city","phone"]) $(field).value = user ? user[field] : "";
+  $("publicProfile").checked = !!user?.is_public;
   setPreview(user || { name: "New user" });
   $("editor").showModal();
 }
@@ -227,7 +242,7 @@ $("userForm").onsubmit = async event => {
   let uploaded = null, saved = false;
   const oldPhoto = currentEdit?.photo_path;
   try {
-    const values = {};
+    const values = { is_public: $("publicProfile").checked };
     for (const field of ["name","email","city","phone"]) {
       values[field] = $(field).value.trim();
       if (!values[field]) throw new Error("Please fill every field.");
@@ -266,6 +281,7 @@ $("userForm").onsubmit = async event => {
 
 // DELETE: confirm first; remove the database row and its uploaded picture.
 function openDelete(user) {
+  if (!session) { requestAdmin(); return; }
   pendingDelete = user;
   $("deleteText").textContent = "Remove " + user.name + " from your directory?";
   $("deleteError").textContent = "";
@@ -297,9 +313,11 @@ if (client) {
   const params = new URLSearchParams(location.hash.slice(1));
   if (params.get("error_description")) $("loginMessage").textContent = params.get("error_description");
   client.auth.onAuthStateChange((event,newSession) => {
-    if (event === "SIGNED_OUT") resetSession();
+    if (event === "SIGNED_OUT") setTimeout(() => resetSession(), 0);
     else if (newSession && !session) setTimeout(() => startSession(newSession), 0);
+    else if (event === "INITIAL_SESSION" && !newSession) setTimeout(() => resetSession(), 0);
   });
 } else {
-  $("loginMessage").textContent = "Could not load Supabase. Check your internet connection.";
+  $("dashboardMessage").textContent = "Could not load Supabase. Check your internet connection.";
+  setConnection("Connection error", false);
 }
