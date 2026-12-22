@@ -1,44 +1,29 @@
-# Web Technology — Assignment 3: Supabase Users Dashboard
+# Web Technology Assignment 3 — Users Dashboard
 
-A basic users dashboard using HTML, CSS, JavaScript, and a real online Supabase database. No React or npm is required.
+HTML, CSS and JavaScript dashboard connected to a real online Supabase PostgreSQL database. No React or Firebase is required.
 
-## Run the completed assignment in VS Code
+## Run in VS Code
 
-1. ZIP extract karein.
-2. VS Code > File > Open Folder > assignment3-supabase select karein.
-3. Live Server extension install karein (agar pehle se nahi hai).
-4. index.html par right-click > Open with Live Server.
-5. Browser mein dashboard open hoga. Internet required hai because records are loaded directly from Supabase.
-6. The top-right status shows "Supabase connected" when the live database responds. No local demo data is used.
+1. Download ZIP from the green Code button or clone this private repository.
+2. Open the project folder in VS Code.
+3. Install the Live Server extension if needed.
+4. Right-click index.html and select Open with Live Server.
+5. Keep internet connected. The top-right status will show **Supabase connected** when the eight live rows are loaded.
 
-## Real online database — already configured
+## Files in this repository
 
-- Supabase project: assignment3-users-dashboard
-- Project dashboard: https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm
+- index.html — complete standalone dashboard, including HTML, CSS, JavaScript, public API configuration and embedded sample portrait assets. No extra files or npm are required.
+- database.sql — optional backup of the Supabase schema, public read-only permissions and eight fictional sample records. Do not run it again merely to view users.
+
+## Real database
+
+- Project: assignment3-users-dashboard (Free plan)
+- [Supabase dashboard](https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm)
 - Table: public.dashboard_users
-- Table editor: https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm/editor/17656?schema=public
-- Eight fictional sample contacts have already been inserted.
-- config.js already contains the project's public API connection details.
+- [Table editor](https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm/editor/17656?schema=public)
 
-To demonstrate database integration, open the Table Editor in Supabase, modify a sample contact's name or city, and click Refresh in the website. The changed record should appear. Restore the original record after the demonstration if desired.
+The dashboard retrieves online records via the Supabase REST API and JavaScript fetch(). Search, View Profile, Favorites and Refresh work in the browser. There is no local fallback dataset: only the portrait assets are embedded. The database is secured with RLS and public read-only access to fictional classroom demo contact information. Do not store private personal data in this public-read table. The app does not include authentication or CRUD from the dashboard; you can edit records using Supabase's Table Editor. Favorites reset on reload. The database project must be active and an internet connection is required.
 
-The SQL file is an optional backup/setup script for a new project, not a local database. Do not run it again in the existing project just to view users.
+To demonstrate live integration, change a fictional contact's city in Table Editor, click Refresh in the dashboard, and restore the original value afterward.
 
-## Files
-
-- index.html — dashboard layout and user-card template
-- style.css — responsive layout and appearance
-- config.js — actual Supabase Project URL and public publishable key
-- script.js — gets live user data using fetch(), creates user cards, handles search and profile buttons
-- database.sql — database schema, read-only access policy and seed records
-- images/ — local sample portraits
-
-## Viva explanation
-
-JavaScript uses fetch() to send a GET request to the live Supabase REST API, then response.json() parses the returned data. Each database record is displayed using an HTML template. CSS Grid provides four cards per row at desktop widths. Search and favorites are handled using simple JavaScript. A native HTML dialog displays the profile.
-
-The database allows public read-only access to fictional demonstration contacts, protected by Row Level Security. Do not store real private personal information in this table. Login/signup and website CRUD are not included because those were not specified in the classroom screenshot. Favorites are temporary and reset on refresh. Portraits are from https://randomuser.me/; names and details are fictional and do not identify the pictured people.
-
-Supabase project is on the Free plan; it may become paused after inactivity. Resume it from the Supabase dashboard if necessary. The database password is not required for this website and is not stored in the code.
-
-Documentation: https://supabase.com/docs/guides/api/creating-routes
+Portrait source: https://randomuser.me/ (fictional names and contact details do not identify the people shown). The original downloaded ZIP uses separate source files and image files; this repository uses a portable standalone HTML version.
