@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let users = [], session = null, currentEdit = null, currentProfile = null, pendingDelete = null;
-let channel = null, previewUrl = null, loadVersion = 0, toastTimer;
+let channel = null, realtime = false, starting = false, previewUrl = null, loadVersion = 0, toastTimer;
 const avatars = "dashboard-avatars";
 
 function make(tag, className, text) {
@@ -47,7 +47,7 @@ function card(user) {
   email.title = user.email;
   identity.append(make("h3", "", user.name), email);
   const details = make("div", "details");
-  details.append(detail("⌖", user.city), detail("☎", user.phone));
+  details.append(detail("⌖", user.city), detail("☎︎", user.phone));
   const actions = make("div", "card-actions");
   const view = make("button", "view-profile", "View profile");
   view.onclick = () => showProfile(user);
@@ -92,7 +92,7 @@ async function loadUsers() {
     if (version !== loadVersion || !session) return;
     users = records;
     renderUsers();
-    setConnection("Database connected", true);
+    setConnection(realtime ? "Live updates on" : "Database connected", true);
   } catch (error) {
     if (version !== loadVersion || !session) return;
     $("dashboardMessage").textContent = "Could not load users: " + error.message;
@@ -104,14 +104,17 @@ async function loadUsers() {
 
 // AUTH: only the approved Supabase Auth user can enter.
 async function startSession(newSession) {
-  if (!newSession || !client) return;
+  if (!newSession || !client || starting || session) return;
+  starting = true;
   const { data, error } = await client.from("dashboard_admins").select("user_id").eq("user_id",newSession.user.id).maybeSingle();
   if (error || !data) {
     $("loginMessage").textContent = error ? "Could not verify access. " + error.message : "This account is not authorized.";
     await client.auth.signOut();
+    starting = false;
     return;
   }
   session = newSession;
+  starting = false;
   $("login").hidden = true;
   $("dashboard").hidden = false;
   $("adminEmail").textContent = session.user.email;
@@ -122,14 +125,15 @@ async function startSession(newSession) {
   channel = client.channel("peoplehub-changes").on("postgres_changes", {
     event: "*", schema: "public", table: "managed_users"
   }, () => loadUsers()).subscribe(status => {
-    if (status === "SUBSCRIBED") setConnection("Live updates on", true);
+    realtime = status === "SUBSCRIBED";
+    if (session && realtime) setConnection("Live updates on", true);
   });
 }
 function resetSession() {
   session = null; loadVersion++;
   users = [];
   if (channel) client.removeChannel(channel);
-  channel = null;
+  channel = null; realtime = false; starting = false;
   $("dashboard").hidden = true;
   $("login").hidden = false;
   $("users").replaceChildren();
@@ -177,7 +181,7 @@ $("listView").onclick = () => setView(true);
 function showProfile(user) {
   currentProfile = user;
   const details = make("div", "details");
-  details.append(detail("✉",user.email), detail("⌖",user.city), detail("☎",user.phone), detail("▦","Added " + new Date(user.created_at).toLocaleDateString()));
+  details.append(detail("✉",user.email), detail("⌖",user.city), detail("☎︎",user.phone), detail("▦","Added " + new Date(user.created_at).toLocaleDateString()));
   $("profileBody").replaceChildren(avatar(user), make("h3","",user.name), details);
   $("profile").showModal();
 }
