@@ -1863,3 +1863,122 @@ form textarea
 {
     margin-top: auto;
 }
+
+/* Management controls use the existing dashboard palette. */
+.hero-actions
+{
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.dialog-actions
+{
+    flex-wrap: wrap;
+}
+
+.danger
+{
+    border: 1px solid #e7c3c3;
+    border-radius: 8px;
+    background: #fff5f5;
+    color: #a22c36;
+    font: inherit;
+    font-weight: 600;
+    padding: 9px 13px;
+    cursor: pointer;
+}
+
+.danger:hover
+{
+    background: #f9e0e0;
+}
+
+.danger-solid
+{
+    background: #b0333e;
+    color: white;
+    border-color: #b0333e;
+}
+
+.danger-solid:hover
+{
+    background: #93262f;
+}
+
+.danger:disabled
+{
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.skill-heading
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+#skillEditor
+{
+    display: grid;
+    gap: 8px;
+}
+
+.skill-row
+{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(64px, 85px) auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.skill-row input
+{
+    min-width: 0;
+    width: 100%;
+}
+
+.field-hint
+{
+    font-size: 12px;
+    color: #68756f;
+    margin: -5px 0 0;
+}
+
+[hidden]
+{
+    display: none !important;
+}
+
+@media (max-width: 600px)
+{
+    .hero-actions
+    {
+        justify-content: flex-start;
+    }
+
+    .skill-row
+    {
+        grid-template-columns: minmax(0, 1fr) 70px;
+    }
+
+    .skill-row button
+    {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+}
+
+#skillEditor:not(:empty)
+{
+    margin-bottom: 13px;
+}
+
+.field-hint
+{
+    margin-bottom: 13px;
+}

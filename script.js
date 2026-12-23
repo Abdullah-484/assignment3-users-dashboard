@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 let staff = [], goals = [], team = "All teams", layout = "profiles", goalStatus = "all";
 let phase = "loading", admin = false, sessionUser = null, authVersion = 0, loadVersion = 0;
 let currentGoal = null, selectedEmployee = null, pending = null, writeBusy = false;
+let editingEmployee = null, editingGoal = null, deleteTarget = null, skillRows = [];
 let recoveryPending = false, recoveryHandled = false, toastTimer;
 let recoveryIntent = new URLSearchParams(location.hash.slice(1)).get("type") === "recovery";
 
@@ -310,7 +311,7 @@ function render()
     renderStats();
     renderTeams();
     $("staffRows").replaceChildren();
-    $("accessNote").textContent = admin ? "Administrator access · manage employee training": "Guest preview · published demonstration profiles";
+    $("accessNote").textContent = admin ? "Administrator access · manage employees and training": "Guest preview · published demonstration profiles";
     $("board").dataset.layout = layout;
     $("board").dataset.status = goalStatus;
     $("boardTitle").textContent = layout === "profiles" ? "Employee directory": "Employee learning board";
@@ -386,6 +387,8 @@ function openProfile(person)
     else items.forEach(goal => right.append(goalCard(goal)));
     panel.append(staffProfile(person, false), right);
     $("profileBody").replaceChildren(panel);
+    $("profileEdit").hidden = !admin;
+    $("profileDelete").hidden = !admin;
     show("profileDialog");
 }
 
@@ -411,6 +414,8 @@ function openGoal(goal)
     $("goalProgress").disabled = !admin;
     $("saveProgress").textContent = admin ? "Save progress": "Admin sign in";
     $("goalMessage").textContent = admin ? "Update the completion percentage and save.": "Sign in as administrator to change progress.";
+    $("goalEdit").hidden = !admin;
+    $("goalDelete").hidden = !admin;
     show("goalDialog");
 }
 $("goalProgress").oninput = () =>
@@ -424,6 +429,9 @@ function busy(value)
     $("saveProgress").disabled = value;
     $("saveGoal").disabled = value;
     $("adminButton").disabled = value;
+    $("saveEmployee").disabled = value;
+    $("confirmDelete").disabled = value;
+    $("addSkill").disabled = value;
 }
 $("saveProgress").onclick = async () =>
 {
@@ -473,8 +481,9 @@ $("saveProgress").onclick = async () =>
     }
 };
 
-function assignTraining(personId = null)
+function assignTraining(personId = null, existing = null)
 {
+    if (writeBusy) return;
     if (!admin)
     {
         pending =
@@ -490,6 +499,10 @@ function assignTraining(personId = null)
         toast("No employees available. Refresh the directory.");
         return;
     }
+    editingGoal = existing;
+    $("assignHeading").textContent = existing ? "Edit training" : "Assign training";
+    $("assignSubtitle").textContent = existing ? "Update the training details." : "Choose an employee and give them a training task.";
+    $("saveGoal").textContent = existing ? "Save changes" : "Assign training";
     $("assignForm").reset();
     $("assignStaff").replaceChildren();
     for (const person of staff)
@@ -499,7 +512,12 @@ function assignTraining(personId = null)
         $("assignStaff").append(option);
     }
     if (personId !== null && staff.some(p => p.id === personId)) $("assignStaff").value = String(personId);
-    $("assignPublic").checked = false;
+    $("assignTitle").value = existing?.title || "";
+    $("assignKind").value = existing?.kind || "Article";
+    $("assignDate").value = existing?.due_date || "";
+    $("assignDescription").value = existing?.description || "";
+    $("assignMinutes").value = existing?.minutes || 20;
+    $("assignPublic").checked = existing?.is_public || false;
     $("assignMessage").textContent = "";
     show("assignDialog");
 }
@@ -530,24 +548,263 @@ $("assignForm").onsubmit = async event =>
         $("assignMessage").textContent = "Complete all fields with valid training details.";
         return;
     }
-    const access = authVersion;
+    const access = authVersion, original = editingGoal;
     busy(true);
     try
     {
+        if (original) delete record.progress;
+        const query = original
+            ? db.from("education_goals").update(record).eq("id", original.id)
+            : db.from("education_goals").insert(record);
         const
         {
             data,
             error
-        } = await db.from("education_goals").insert(record).select("id").single();
+        } = await query.select("id").maybeSingle();
         if (error || !data) throw error || Error("Not saved");
         if (access !== authVersion) return;
         close("assignDialog");
-        toast("Training assigned.");
+        toast(original ? "Training updated." : "Training assigned.");
         await loadData();
     }
     catch
     {
-        if (access === authVersion) $("assignMessage").textContent = "Unable to assign training. Check the details and try again.";
+        if (access === authVersion) $("assignMessage").textContent = "Unable to save training. Check the details and try again.";
+    }
+    finally
+    {
+        busy(false);
+    }
+};
+
+// Employee and training management.
+function addSkillRow(name = "", score = "")
+{
+    if (skillRows.length >= 20 && !name)
+    {
+        $("employeeMessage").textContent = "You can add up to 20 skills.";
+        return;
+    }
+    const row = element("div", "skill-row");
+    const skill = element("input"), value = element("input");
+    skill.type = "text";
+    skill.placeholder = "Skill name";
+    skill.maxLength = 60;
+    skill.required = true;
+    skill.value = name;
+    skill.setAttribute("aria-label", "Skill name");
+    value.type = "number";
+    value.min = 0;
+    value.max = 100;
+    value.step = 1;
+    value.required = true;
+    value.placeholder = "0–100";
+    value.value = score;
+    value.setAttribute("aria-label", "Skill score from 0 to 100");
+    const remove = element("button", "danger", "Remove");
+    remove.type = "button";
+    remove.onclick = () =>
+    {
+        if (writeBusy) return;
+        skillRows = skillRows.filter(item => item.row !== row);
+        row.remove();
+    };
+    skillRows.push(
+    {
+        row, skill, value
+    });
+    row.append(skill, value, remove);
+    $("skillEditor").append(row);
+}
+
+function openEmployee(person = null)
+{
+    if (writeBusy) return;
+    if (!admin)
+    {
+        pending =
+        {
+            type: "employee"
+        };
+        requestLogin();
+        return;
+    }
+    if (phase !== "ready")
+    {
+        toast("Refresh the directory before managing employees.");
+        return;
+    }
+    editingEmployee = person;
+    $("employeeForm").reset();
+    $("employeeHeading").textContent = person ? "Edit employee" : "Add employee";
+    $("saveEmployee").textContent = person ? "Save changes" : "Add employee";
+    $("employeeName").value = person?.name || "";
+    $("employeeRole").value = person?.role || "";
+    $("employeeTeam").value = person?.team || "";
+    $("employeeCompetency").value = person?.competency || "";
+    $("employeeAvatar").value = person?.avatar_url || "";
+    $("employeePublic").checked = person?.is_public || false;
+    $("employeeMessage").textContent = "";
+    $("skillEditor").replaceChildren();
+    skillRows = [];
+    if (person && person.skills) Object.entries(person.skills).forEach(([name, score]) => addSkillRow(name, score));
+    show("employeeDialog");
+}
+for (const id of ["heroAdd", "sidebarAdd"]) $(id).onclick = () => openEmployee();
+$("addSkill").onclick = () =>
+{
+    if (!writeBusy) addSkillRow();
+};
+$("profileEdit").onclick = () =>
+{
+    if (!admin || !selectedEmployee || writeBusy) return;
+    close("profileDialog");
+    openEmployee(selectedEmployee);
+};
+$("goalEdit").onclick = () =>
+{
+    if (!admin || !currentGoal || writeBusy) return;
+    close("goalDialog");
+    assignTraining(currentGoal.staff_id, currentGoal);
+};
+
+function validAvatar(value)
+{
+    if (!value) return true;
+    try
+    {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.hostname === "randomuser.me" && url.pathname.startsWith("/api/portraits/") && !url.username && !url.password && !url.port;
+    }
+    catch
+    {
+        return false;
+    }
+}
+
+$("employeeForm").onsubmit = async event =>
+{
+    event.preventDefault();
+    if (!admin || writeBusy) return;
+    const name = $("employeeName").value.trim(), role = $("employeeRole").value.trim();
+    const department = $("employeeTeam").value.trim(), competency = $("employeeCompetency").value.trim();
+    const avatar = $("employeeAvatar").value.trim();
+    const entries = [], seen = new Set();
+    if (!name || !role || !department || !competency || name.length > 100 || role.length > 100 || department.length > 80 || competency.length > 120)
+    {
+        $("employeeMessage").textContent = "Complete all required profile fields.";
+        return;
+    }
+    if (avatar.length > 300 || !validAvatar(avatar))
+    {
+        $("employeeMessage").textContent = "Use a valid HTTPS Random User portrait URL or leave the field blank.";
+        return;
+    }
+    for (const item of skillRows)
+    {
+        const label = item.skill.value.trim(), score = Number(item.value.value);
+        if (!label || label.length > 60 || seen.has(label.toLowerCase()) || item.value.value === "" || !Number.isInteger(score) || score < 0 || score > 100)
+        {
+            $("employeeMessage").textContent = "Enter unique skill names and whole-number scores from 0 to 100.";
+            return;
+        }
+        seen.add(label.toLowerCase());
+        entries.push([label, score]);
+    }
+    const record =
+    {
+        name,
+        role,
+        team: department,
+        competency,
+        avatar_url: avatar || null,
+        skills: Object.fromEntries(entries),
+        is_public: $("employeePublic").checked
+    };
+    const original = editingEmployee, access = authVersion;
+    busy(true);
+    try
+    {
+        const query = original
+            ? db.from("education_staff").update(record).eq("id", original.id)
+            : db.from("education_staff").insert(record);
+        const
+        {
+            data, error
+        } = await query.select("id").maybeSingle();
+        if (error || !data) throw error || Error("Not saved");
+        if (access !== authVersion) return;
+        close("employeeDialog");
+        toast(original ? "Employee updated." : "Employee added.");
+        team = "All teams";
+        $("searchInput").value = "";
+        setView("profiles");
+        await loadData();
+    }
+    catch
+    {
+        if (access === authVersion) $("employeeMessage").textContent = "Unable to save employee. Check your connection and details, then try again.";
+    }
+    finally
+    {
+        busy(false);
+    }
+};
+
+function openDelete(kind, record)
+{
+    if (!admin || writeBusy || !record || phase !== "ready") return;
+    const count = kind === "employee" ? personGoals(record).length : 0;
+    deleteTarget =
+    {
+        kind, record, count
+    };
+    $("deleteHeading").textContent = kind === "employee" ? "Delete employee?" : "Delete training?";
+    $("deleteDescription").textContent = kind === "employee"
+        ? 'Delete "' + record.name + '" and ' + count + " assigned training record(s)? This permanently removes the profile, skills and linked training."
+        : 'Delete "' + record.title + '"? This permanently removes the training record and its progress.';
+    $("deleteMessage").textContent = "";
+    close(kind === "employee" ? "profileDialog" : "goalDialog");
+    show("deleteDialog");
+}
+$("profileDelete").onclick = () => openDelete("employee", selectedEmployee);
+$("goalDelete").onclick = () => openDelete("training", currentGoal);
+$("confirmDelete").onclick = async () =>
+{
+    if (!admin || writeBusy || !deleteTarget) return;
+    const target = deleteTarget, access = authVersion;
+    busy(true);
+    try
+    {
+        if (target.kind === "employee")
+        {
+            const
+            {
+                error
+            } = await db.rpc("delete_education_employee",
+            {
+                target_staff_id: target.record.id,
+                expected_goal_count: target.count
+            });
+            if (error) throw error;
+        }
+        else
+        {
+            const
+            {
+                data, error
+            } = await db.from("education_goals").delete().eq("id", target.record.id).eq("progress", target.record.progress).select("id").maybeSingle();
+            if (error || !data) throw error || Error("Record changed");
+        }
+        if (access !== authVersion) return;
+        close("deleteDialog");
+        deleteTarget = null;
+        toast(target.kind === "employee" ? "Employee and linked training deleted." : "Training deleted.");
+        await loadData();
+    }
+    catch
+    {
+        if (access === authVersion) $("deleteMessage").textContent = "Unable to delete. Cancel, refresh the directory and confirm again.";
     }
     finally
     {
@@ -705,7 +962,16 @@ function clearPrivateView()
     phase = "loading";
     currentGoal = null;
     selectedEmployee = null;
-    for (const id of ["profileDialog", "goalDialog", "assignDialog"]) close(id);
+    editingEmployee = null;
+    editingGoal = null;
+    deleteTarget = null;
+    skillRows = [];
+    for (const id of ["profileDialog", "goalDialog", "assignDialog", "employeeDialog", "deleteDialog"]) close(id);
+    $("employeeForm").reset();
+    $("skillEditor").replaceChildren();
+    $("employeeMessage").textContent = "";
+    $("deleteDescription").textContent = "";
+    $("deleteMessage").textContent = "";
     $("profileBody").replaceChildren();
     $("assignStaff").replaceChildren();
     $("assignForm").reset();
@@ -789,19 +1055,20 @@ async function verifyAdmin(session, recovery = false)
     const action = pending;
     pending = null;
     if (action?.type === "assign") assignTraining(action.id);
+    else if (action?.type === "employee") openEmployee();
     else if (action?.type === "goal")
     {
         const goal = goals.find(g => g.id === action.id);
         if (goal) openGoal(goal);
     }
 }
-for (const id of ["goalDialog", "assignDialog"]) $(id).addEventListener("cancel", e =>
+for (const id of ["goalDialog", "assignDialog", "employeeDialog", "deleteDialog"]) $(id).addEventListener("cancel", e =>
 {
     if (writeBusy) e.preventDefault();
 });
 document.querySelectorAll("[data-close]").forEach(button => button.onclick = () =>
 {
-    if (writeBusy && ["goalDialog", "assignDialog"].includes(button.dataset.close)) return;
+    if (writeBusy && ["goalDialog", "assignDialog", "employeeDialog", "deleteDialog"].includes(button.dataset.close)) return;
     close(button.dataset.close);
 });
 if (db) db.auth.onAuthStateChange((event, session) =>

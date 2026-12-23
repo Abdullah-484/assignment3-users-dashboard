@@ -21,6 +21,7 @@
                 </nav>
                 <div class="side-divider"></div>
                 <p class="menu-label">MANAGEMENT</p>
+                <button id="sidebarAdd" class="side-action" type="button"><span data-icon="add"></span> Add employee</button>
                 <button id="sidebarAssign" class="side-action" type="button"><span data-icon="add"></span> Assign training</button>
                 <div class="sidebar-bottom">
                     <span class="workspace-icon" data-icon="shield"></span>
@@ -50,7 +51,10 @@
                             <h1>Employee development</h1>
                             <p>Manage employee learning goals, track their skills and monitor training progress.</p>
                         </div>
-                        <button id="heroAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button>
+                        <div class="hero-actions">
+                            <button id="heroAssign" class="secondary" type="button"><span data-icon="add"></span> Assign training</button>
+                            <button id="heroAdd" class="primary" type="button"><span data-icon="add"></span> Add employee</button>
+                        </div>
                     </section>
                     <section class="stats" aria-label="Learning overview">
                         <article class="stat-card">
@@ -139,6 +143,8 @@
             <div id="profileBody"></div>
             <div class="dialog-actions">
                 <button id="profileAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button>
+                <button id="profileEdit" class="secondary" type="button" hidden>Edit employee</button>
+                <button id="profileDelete" class="danger" type="button" hidden>Delete employee</button>
                 <button class="secondary" type="button" data-close="profileDialog">Close</button>
             </div>
         </dialog>
@@ -177,6 +183,8 @@
             <p id="goalMessage" class="form-message" role="status"></p>
             <div class="dialog-actions">
                 <button class="secondary" data-close="goalDialog" type="button">Close</button>
+                <button id="goalEdit" class="secondary" type="button" hidden>Edit training</button>
+                <button id="goalDelete" class="danger" type="button" hidden>Delete training</button>
                 <button class="primary" id="saveProgress" type="button">Save progress</button>
             </div>
         </dialog>
@@ -184,7 +192,7 @@
             <div class="dialog-header">
                 <div>
                     <h2>Administrator sign in</h2>
-                    <p>Sign in with your authorized account to manage learning goals.</p>
+                    <p>Sign in with your authorized account to manage employees and training.</p>
                 </div>
                 <button class="close" type="button" data-close="loginDialog" aria-label="Close">×</button>
             </div>
@@ -214,8 +222,8 @@
         <dialog id="assignDialog">
             <div class="dialog-header">
                 <div>
-                    <h2>Assign training</h2>
-                    <p>Choose an employee and give them a training task.</p>
+                    <h2 id="assignHeading">Assign training</h2>
+                    <p id="assignSubtitle">Choose an employee and give them a training task.</p>
                 </div>
                 <button class="close" type="button" data-close="assignDialog" aria-label="Close">×</button>
             </div>
@@ -232,6 +240,45 @@
                 <p id="assignMessage" class="form-message" role="status"></p>
                 <button class="primary full" id="saveGoal" type="submit">Assign training</button>
             </form>
+        </dialog>
+        <dialog id="employeeDialog" aria-labelledby="employeeHeading">
+            <div class="dialog-header">
+                <div>
+                    <h2 id="employeeHeading">Add employee</h2>
+                    <p>Manage profile, department and skills.</p>
+                </div>
+                <button class="close" type="button" data-close="employeeDialog" aria-label="Close">×</button>
+            </div>
+            <form id="employeeForm">
+                <label>Full name<input id="employeeName" maxlength="100" required placeholder="Full name"></label>
+                <div class="form-grid">
+                    <label>Job title<input id="employeeRole" maxlength="100" required placeholder="e.g. UI Designer"></label>
+                    <label>Department<input id="employeeTeam" maxlength="80" required placeholder="e.g. Design"></label>
+                </div>
+                <label>Key competency<input id="employeeCompetency" maxlength="120" required placeholder="e.g. User research"></label>
+                <label>Profile photo URL (optional)<input id="employeeAvatar" type="url" maxlength="300" placeholder="https://randomuser.me/api/portraits/…"></label>
+                <p class="field-hint">Use a Random User portrait URL, or leave blank to display initials.</p>
+                <div class="skill-heading">
+                    <strong>Skills</strong>
+                    <button id="addSkill" class="secondary" type="button">+ Add skill</button>
+                </div>
+                <div id="skillEditor"></div>
+                <label class="publish"><input id="employeePublic" type="checkbox"> Share publicly (fictional profiles only)</label>
+                <p id="employeeMessage" class="form-message" role="status"></p>
+                <button class="primary full" id="saveEmployee" type="submit">Add employee</button>
+            </form>
+        </dialog>
+        <dialog id="deleteDialog" aria-labelledby="deleteHeading">
+            <div class="dialog-header">
+                <h2 id="deleteHeading">Confirm deletion</h2>
+                <button class="close" type="button" data-close="deleteDialog" aria-label="Close">×</button>
+            </div>
+            <p id="deleteDescription" class="description"></p>
+            <p id="deleteMessage" class="form-message" role="status"></p>
+            <div class="dialog-actions">
+                <button class="secondary" data-close="deleteDialog" type="button">Cancel</button>
+                <button id="confirmDelete" class="danger danger-solid" type="button">Delete permanently</button>
+            </div>
         </dialog>
         <div id="toast" role="status" hidden></div>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
