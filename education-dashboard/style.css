@@ -277,3 +277,84 @@ form input:not([type=checkbox]), form select, form textarea { display: block; wi
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* Employee development workspace */
+:root { --sidebar-width: 218px; --header-height: 70px; }
+body { background: #f5f7fa; }
+.topbar { gap: 24px; }
+.brand { min-width: 188px; }
+.header-right { gap: 10px; }
+.role-label { border-radius: 6px; background: #edf2f8; color: #506987; padding: 4px 8px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.sidebar { display: flex; flex-direction: column; padding-top: 26px; }
+.menu-label { font-size: 10px; letter-spacing: .7px; }
+.sidebar-bottom { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 16px 10px 0; border-top: 1px solid var(--border); font-size: 12px; }
+.workspace-mark { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px; color: #2865b8; background: #e7effc; font-weight: 750; font-size: 16px; }
+.sidebar-bottom small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+.overview-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+.overview-heading h1 { font-size: clamp(25px,2.5vw,34px); letter-spacing: -.9px; line-height: 1.2; font-weight: 750; }
+.overview-heading p { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.page-intro { min-height: 172px; padding: 25px 30px; margin-bottom: 20px; background: #e9f1fd; }
+.hero-label { font-size: 11px !important; font-weight: 700; text-transform: uppercase; letter-spacing: .65px; color: #315e9e !important; margin-bottom: 8px; }
+.hero-copy h2 { font-size: 27px; font-weight: 750; letter-spacing: -.7px; margin-bottom: 6px; }
+.hero-link { margin-top: 12px; }
+.stats { margin-bottom: 20px; }
+.stat-card { min-height: 124px; box-shadow: 0 2px 8px #1f385006; }
+.stat-card .stat-caption { font-size: 11px; }
+.overview-grid { display: grid; grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); gap: 18px; }
+.panel { min-width: 0; background: #fff; border: 1px solid #dfe5ed; border-radius: 13px; padding: 21px; box-shadow: 0 2px 8px #182e4905; }
+.panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 19px; }
+.panel-heading h2 { font-size: 19px; line-height: 1.35; font-weight: 720; letter-spacing: -.35px; }
+.panel-heading p { font-size: 12px; line-height: 1.45; color: var(--muted); margin-top: 4px; }
+.panel-heading a { flex-shrink: 0; font-size: 12px; font-weight: 650; color: var(--brand); padding-top: 4px; }
+.panel-heading a:hover { text-decoration: underline; }
+.department-summary { display: flex; flex-direction: column; gap: 18px; }
+.department-line { display: flex; flex-direction: column; gap: 7px; }
+.department-line-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.department-line-top strong { font-weight: 650; }
+.department-line-top span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.department-line .track { height: 9px; }
+.department-line .track span { background: #4f88cf; }
+.deadline-list { display: flex; flex-direction: column; gap: 2px; }
+.deadline-item { display: flex; align-items: center; text-align: left; justify-content: space-between; width: 100%; gap: 10px; background: #fff; border: 0; padding: 11px 0; border-bottom: 1px solid #edf0f4; border-radius: 0; color: var(--text); }
+.deadline-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.deadline-item:hover { background: #f7f9fc; }
+.deadline-item h3 { font-size: 13px; line-height: 1.4; font-weight: 650; }
+.deadline-item p { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.deadline-info { flex: 1; min-width: 0; }
+.date-tag { display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; font-size: 10px; font-weight: 650; padding: 4px 7px; white-space: nowrap; background: #edf3fa; color: #476c9b; }
+.date-tag.overdue, .due.overdue { color: #a33737; }
+.date-tag.overdue { background: #fceaea; }
+.date-tag.soon { color: #97651f; background: #fff3df; }
+.access-note { color: #697a8e; font-size: 12px; margin-top: 16px; }
+.employee-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; }
+.employee-card { border: 1px solid var(--border); border-radius: 10px; padding: 17px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.employee-card .person { border: 0; padding: 0; gap: 12px; display: flex; }
+.employee-card .avatar { width: 56px; height: 56px; }
+.employee-card .skills { gap: 10px 13px; }
+.employee-card .skill-text { font-size: 11px; }
+.employee-foot { margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); }
+.employee-foot button { font-size: 11px; padding: 6px 9px; min-height: 32px; }
+#employeeTeam { border: 1px solid #d6e0ec; padding: 9px; background: #fff; color: var(--text); border-radius: 7px; font-size: 12px; }
+.report-panel { padding-bottom: 13px; }
+.table-wrap { overflow-x: auto; }
+.report-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.report-table th,.report-table td { padding: 13px 10px; border-bottom: 1px solid #e8edf3; white-space: nowrap; }
+.report-table th { color: #5d7188; font-weight: 650; background: #f5f8fc; }
+.report-table tr:last-child td { border-bottom: 0; }
+.report-table td:first-child { font-weight: 650; }
+.report-rate { min-width: 85px; display: flex; align-items: center; gap: 7px; }
+.report-rate .track { width: 54px; }
+.resource-panel { margin-top: 18px; }
+.data-notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid #d8e5f4; border-radius: 9px; padding: 12px 15px; margin-bottom: 17px; background: #edf4fe; color: #45628a; font-size: 13px; }
+.data-notice.error { border-color: #f0caca; background: #fff1f1; color: #9e3838; }
+.data-notice .secondary { min-height: 32px; padding: 5px 9px; }
+.empty-state { color: var(--muted); text-align: center; padding: 24px 8px; font-size: 13px; grid-column: 1/-1; }
+.board[data-status="overdue"] .board-labels,.board[data-status="overdue"] .staff-row { grid-template-columns: minmax(194px,1fr) minmax(0,2.6fr); }
+.board[data-status="overdue"] .board-labels>span:last-child { display: none; }
+.nav-icon { font-size: 19px; }
+.account-email { border: 1px solid var(--border); background: #f6f8fb; padding: 12px; margin-bottom: 15px; border-radius: 8px; overflow-wrap: anywhere; }
+.account-signout { margin-top: 9px; }
+@media (max-width: 1280px) { :root { --sidebar-width: 195px; } .brand { min-width: 174px; } .employee-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 1060px) { :root { --sidebar-width: 175px; } .topbar { gap: 12px; } .brand { min-width: 150px; } .sidebar-bottom { padding-left: 4px; } .sidebar-bottom small { font-size: 9px; } .overview-grid { grid-template-columns: 1fr; } .employee-card .person { display: flex; } .board[data-status="overdue"] .staff-row { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .sidebar { flex-direction: row; padding: 8px 12px; } .sidebar-bottom { display: none; } .role-label { display: none; } .topbar .brand { min-width: 0; } .header-right { gap: 6px; } .header-right .primary { padding: 7px 10px; font-size: 11px; min-height: 34px; } .overview-heading { margin-bottom: 15px; } .overview-heading p { font-size: 12px; } .overview-heading .primary,.overview-heading .secondary { font-size: 11px; padding: 7px 10px; min-height: 34px; } .panel { padding: 15px; } .page-intro { padding: 18px; } .hero-copy h2 { font-size: 23px; } }
+@media (max-width: 480px) { .overview-heading { flex-direction: column; align-items: flex-start; gap: 10px; } .employee-grid { grid-template-columns: 1fr; } .header-right .secondary { font-size: 10px; padding: 6px 8px; } .hero-art { display: none; } .hero-copy { width: 100%; } .panel-heading h2 { font-size: 17px; } .panel-heading a { font-size: 11px; } }
