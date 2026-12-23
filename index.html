@@ -1,147 +1,240 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6f5">
-  <title>SkillTrack — Employee Development</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <div class="shell">
-    <aside class="sidebar" aria-label="Workspace navigation">
-      <a class="brand" href="#overview"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>SkillTrack<span class="brand-dot">.</span></a>
-      <p class="menu-label">WORKSPACE</p>
-      <nav class="side-nav" aria-label="Dashboard sections">
-        <a class="nav-active" href="#overview" data-view="overview" aria-current="location"><span data-icon="dashboard"></span> Overview</a>
-        <a href="#board" data-view="profiles"><span data-icon="users"></span> Employees</a>
-        <a href="#board" data-view="all"><span data-icon="board"></span> Learning board</a>
-        <a href="#board" data-view="active"><span data-icon="clock"></span> In progress</a>
-        <a href="#board" data-view="completed"><span data-icon="check"></span> Completed</a>
-      </nav>
-      <div class="side-divider"></div>
-      <p class="menu-label">MANAGEMENT</p>
-      <button id="sidebarAssign" class="side-action" type="button"><span data-icon="add"></span> Assign training</button>
-      <div class="sidebar-bottom"><span class="workspace-icon" data-icon="shield"></span><div><b>Learning workspace</b><small id="workspaceRole">Guest access</small></div></div>
-    </aside>
-    <div class="main-shell">
-      <header class="topbar">
-        <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>Dashboard</strong></div>
-        <label class="search"><span data-icon="search"></span><input type="search" id="searchInput" placeholder="Search employees or training" aria-label="Search employees or training"></label>
-        <div class="header-right">
-          <span class="connection" id="connection"><i></i> Connecting</span>
-          <span class="account-mark" id="accountMark" aria-hidden="true">G</span>
-          <button id="adminButton" class="secondary" type="button">Admin sign in</button>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#f4f6f5">
+        <title>SkillTrack — Employee Development</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div class="shell">
+            <aside class="sidebar" aria-label="Workspace navigation">
+                <a class="brand" href="#overview"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>SkillTrack<span class="brand-dot">.</span></a>
+                <p class="menu-label">WORKSPACE</p>
+                <nav class="side-nav" aria-label="Dashboard sections">
+                    <a class="nav-active" href="#overview" data-view="overview" aria-current="location"><span data-icon="dashboard"></span> Overview</a>
+                    <a href="#board" data-view="profiles"><span data-icon="users"></span> Employees</a>
+                    <a href="#board" data-view="all"><span data-icon="board"></span> Learning board</a>
+                    <a href="#board" data-view="active"><span data-icon="clock"></span> In progress</a>
+                    <a href="#board" data-view="completed"><span data-icon="check"></span> Completed</a>
+                </nav>
+                <div class="side-divider"></div>
+                <p class="menu-label">MANAGEMENT</p>
+                <button id="sidebarAssign" class="side-action" type="button"><span data-icon="add"></span> Assign training</button>
+                <div class="sidebar-bottom">
+                    <span class="workspace-icon" data-icon="shield"></span>
+                    <div>
+                        <b>Learning workspace</b>
+                        <small id="workspaceRole">Guest access</small>
+                    </div>
+                </div>
+            </aside>
+            <div class="main-shell">
+                <header class="topbar">
+                    <div class="breadcrumb">
+                        <span>Workspace</span>
+                        <span aria-hidden="true">/</span>
+                        <strong>Dashboard</strong>
+                    </div>
+                    <label class="search"><span data-icon="search"></span><input type="search" id="searchInput" placeholder="Search employees or training" aria-label="Search employees or training"></label>
+                    <div class="header-right">
+                        <span class="connection" id="connection"><i></i> Connecting</span>
+                        <span class="account-mark" id="accountMark" aria-hidden="true">G</span>
+                        <button id="adminButton" class="secondary" type="button">Admin sign in</button>
+                    </div>
+                </header>
+                <main class="workspace" id="overview">
+                    <section class="page-intro">
+                        <div>
+                            <h1>Employee development</h1>
+                            <p>Manage employee learning goals, track their skills and monitor training progress.</p>
+                        </div>
+                        <button id="heroAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button>
+                    </section>
+                    <section class="stats" aria-label="Learning overview">
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Employees</span>
+                                <span class="stat-icon mint" data-icon="users"></span>
+                            </div>
+                            <strong id="staffCount">—</strong>
+                            <p>Team members</p>
+                        </article>
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>In progress</span>
+                                <span class="stat-icon amber" data-icon="clock"></span>
+                            </div>
+                            <strong id="activeCount">—</strong>
+                            <p>Unfinished training goals</p>
+                        </article>
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Completed</span>
+                                <span class="stat-icon green" data-icon="check"></span>
+                            </div>
+                            <strong id="completedCount">—</strong>
+                            <p>Finished training goals</p>
+                        </article>
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Completion rate</span>
+                                <span class="stat-icon light" data-icon="chart"></span>
+                            </div>
+                            <strong id="completionRate">—</strong>
+                            <div class="stat-progress">
+                                <div class="track">
+                                    <span id="completionBar"></span>
+                                </div>
+                                <p>Share of all training completed</p>
+                            </div>
+                        </article>
+                    </section>
+                    <section id="board" class="board" data-layout="profiles" data-status="all" aria-label="Employee directory">
+                        <div class="board-heading">
+                            <div>
+                                <h2 id="boardTitle">Employee directory</h2>
+                                <p id="boardCount">Loading employee profiles…</p>
+                            </div>
+                            <div class="board-actions">
+                                <select id="statusFilter" aria-label="Filter training status">
+                                    <option value="all">All training</option>
+                                    <option value="active">In progress</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+                                <button class="secondary" id="refreshButton" type="button"><span data-icon="refresh"></span> Refresh</button>
+                            </div>
+                        </div>
+                        <div class="toolbar">
+                            <nav id="teamFilters" class="team-tabs" aria-label="Filter departments"></nav>
+                            <div class="view-toggle" aria-label="View options">
+                                <button id="profileView" type="button" aria-pressed="true" title="Profile cards"><span data-icon="dashboard"></span> Profiles</button>
+                                <button id="boardView" type="button" aria-pressed="false" title="Training board"><span data-icon="board"></span> Board</button>
+                            </div>
+                        </div>
+                        <div class="board-labels" aria-hidden="true">
+                            <span>Employee profile</span>
+                            <span>Training in progress</span>
+                            <span>Completed training</span>
+                        </div>
+                        <p id="message" class="message" role="status">Loading employee information…</p>
+                        <div id="staffRows"></div>
+                        <div class="board-footer">
+                            <span id="accessNote">Guest preview · published demonstration profiles</span>
+                            <button id="assignButton" class="text-button" type="button">Assign training <span data-icon="arrow"></span></button>
+                        </div>
+                    </section>
+                </main>
+            </div>
         </div>
-      </header>
-      <main class="workspace" id="overview">
-        <section class="page-intro">
-          <div><h1>Employee development</h1><p>Manage employee learning goals, track their skills and monitor training progress.</p></div>
-          <button id="heroAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button>
-        </section>
-        <section class="stats" aria-label="Learning overview">
-          <article class="stat-card"><div class="stat-top"><span>Employees</span><span class="stat-icon mint" data-icon="users"></span></div><strong id="staffCount">—</strong><p>Team members</p></article>
-          <article class="stat-card"><div class="stat-top"><span>In progress</span><span class="stat-icon amber" data-icon="clock"></span></div><strong id="activeCount">—</strong><p>Unfinished training goals</p></article>
-          <article class="stat-card"><div class="stat-top"><span>Completed</span><span class="stat-icon green" data-icon="check"></span></div><strong id="completedCount">—</strong><p>Finished training goals</p></article>
-          <article class="stat-card"><div class="stat-top"><span>Completion rate</span><span class="stat-icon light" data-icon="chart"></span></div><strong id="completionRate">—</strong><div class="stat-progress"><div class="track"><span id="completionBar"></span></div><p>Share of all training completed</p></div></article>
-        </section>
-
-        <section id="board" class="board" data-layout="profiles" data-status="all" aria-label="Employee directory">
-          <div class="board-heading">
-            <div><h2 id="boardTitle">Employee directory</h2><p id="boardCount">Loading employee profiles…</p></div>
-            <div class="board-actions">
-              <select id="statusFilter" aria-label="Filter training status"><option value="all">All training</option><option value="active">In progress</option><option value="completed">Completed</option></select>
-              <button class="secondary" id="refreshButton" type="button"><span data-icon="refresh"></span> Refresh</button>
+        <dialog id="profileDialog">
+            <div class="dialog-header">
+                <div>
+                    <h2>Employee profile</h2>
+                    <p>Skills and assigned learning goals</p>
+                </div>
+                <button type="button" class="close" data-close="profileDialog" aria-label="Close">×</button>
             </div>
-          </div>
-          <div class="toolbar">
-            <nav id="teamFilters" class="team-tabs" aria-label="Filter departments"></nav>
-            <div class="view-toggle" aria-label="View options">
-              <button id="profileView" type="button" aria-pressed="true" title="Profile cards"><span data-icon="dashboard"></span> Profiles</button>
-              <button id="boardView" type="button" aria-pressed="false" title="Training board"><span data-icon="board"></span> Board</button>
+            <div id="profileBody"></div>
+            <div class="dialog-actions">
+                <button id="profileAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button>
+                <button class="secondary" type="button" data-close="profileDialog">Close</button>
             </div>
-          </div>
-          <div class="board-labels" aria-hidden="true"><span>Employee profile</span><span>Training in progress</span><span>Completed training</span></div>
-          <p id="message" class="message" role="status">Loading employee information…</p>
-          <div id="staffRows"></div>
-          <div class="board-footer"><span id="accessNote">Guest preview · published demonstration profiles</span><button id="assignButton" class="text-button" type="button">Assign training <span data-icon="arrow"></span></button></div>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <dialog id="profileDialog">
-    <div class="dialog-header"><div><h2>Employee profile</h2><p>Skills and assigned learning goals</p></div><button type="button" class="close" data-close="profileDialog" aria-label="Close">×</button></div>
-    <div id="profileBody"></div>
-    <div class="dialog-actions"><button id="profileAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button><button class="secondary" type="button" data-close="profileDialog">Close</button></div>
-  </dialog>
-
-  <dialog id="goalDialog">
-    <div class="dialog-header">
-      <div><span id="detailKind" class="kind"></span><h2 id="detailTitle"></h2></div>
-      <button class="close" type="button" data-close="goalDialog" aria-label="Close">×</button>
-    </div>
-    <div class="detail-illustration"><span id="detailSymbol"></span><div><p>Assigned to</p><strong id="detailStaff"></strong></div></div>
-    <p id="detailDescription" class="description"></p>
-    <div class="detail-meta">
-      <div><span>Due date</span><b id="detailDate"></b></div>
-      <div><span>Duration</span><b id="detailMinutes"></b></div>
-      <div><span>Status</span><b id="detailStatus"></b></div>
-    </div>
-    <label class="progress-label" for="goalProgress">Learning progress <strong id="detailPercent"></strong></label>
-    <input type="range" id="goalProgress" min="0" max="100" step="1">
-    <p id="goalMessage" class="form-message" role="status"></p>
-    <div class="dialog-actions"><button class="secondary" data-close="goalDialog" type="button">Close</button><button class="primary" id="saveProgress" type="button">Save progress</button></div>
-  </dialog>
-
-  <dialog id="loginDialog">
-    <div class="dialog-header">
-      <div><h2>Administrator sign in</h2><p>Sign in with your authorized account to manage learning goals.</p></div>
-      <button class="close" type="button" data-close="loginDialog" aria-label="Close">×</button>
-    </div>
-    <form id="loginForm">
-      <label>Work email<input id="loginEmail" type="email" placeholder="you@company.com" autocomplete="username" required></label>
-      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
-      <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
-      <button id="signInButton" class="primary full" type="submit">Sign in</button>
-      <button id="resetLink" class="text-button full" type="button">Set or reset password</button>
-    </form>
-  </dialog>
-
-  <dialog id="resetDialog">
-    <div class="dialog-header">
-      <div><h2>Set your password</h2><p>Choose a unique password with at least 12 characters.</p></div>
-      <button class="close" type="button" data-close="resetDialog" aria-label="Close">×</button>
-    </div>
-    <form id="resetForm">
-      <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>
-      <label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label>
-      <p id="resetMessage" class="form-message" role="status" aria-live="polite"></p>
-      <button id="savePassword" class="primary full" type="submit">Save password</button>
-    </form>
-  </dialog>
-
-  <dialog id="assignDialog">
-    <div class="dialog-header">
-      <div><h2>Assign training</h2><p>Choose an employee and give them a training task.</p></div>
-      <button class="close" type="button" data-close="assignDialog" aria-label="Close">×</button>
-    </div>
-    <form id="assignForm">
-      <label>Employee<select id="assignStaff" required></select></label>
-      <label>Training title<input id="assignTitle" maxlength="120" placeholder="e.g. Lead an effective team workshop" required></label>
-      <div class="form-grid">
-        <label>Resource type<select id="assignKind"><option>Article</option><option>Video</option><option>Course</option></select></label>
-        <label>Due date<input id="assignDate" type="date" required></label>
-      </div>
-      <label>Description<textarea id="assignDescription" rows="3" maxlength="400" required></textarea></label>
-      <label>Estimated minutes<input type="number" id="assignMinutes" value="20" min="1" max="1000" required></label>
-      <label class="publish"><input id="assignPublic" type="checkbox"> Share publicly (fictional learning data only)</label>
-      <p id="assignMessage" class="form-message" role="status"></p>
-      <button class="primary full" id="saveGoal" type="submit">Assign training</button>
-    </form>
-  </dialog>
-  <div id="toast" role="status" hidden></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
-</body>
+        </dialog>
+        <dialog id="goalDialog">
+            <div class="dialog-header">
+                <div>
+                    <span id="detailKind" class="kind"></span>
+                    <h2 id="detailTitle"></h2>
+                </div>
+                <button class="close" type="button" data-close="goalDialog" aria-label="Close">×</button>
+            </div>
+            <div class="detail-illustration">
+                <span id="detailSymbol"></span>
+                <div>
+                    <p>Assigned to</p>
+                    <strong id="detailStaff"></strong>
+                </div>
+            </div>
+            <p id="detailDescription" class="description"></p>
+            <div class="detail-meta">
+                <div>
+                    <span>Due date</span>
+                    <b id="detailDate"></b>
+                </div>
+                <div>
+                    <span>Duration</span>
+                    <b id="detailMinutes"></b>
+                </div>
+                <div>
+                    <span>Status</span>
+                    <b id="detailStatus"></b>
+                </div>
+            </div>
+            <label class="progress-label" for="goalProgress">Learning progress <strong id="detailPercent"></strong></label>
+            <input type="range" id="goalProgress" min="0" max="100" step="1">
+            <p id="goalMessage" class="form-message" role="status"></p>
+            <div class="dialog-actions">
+                <button class="secondary" data-close="goalDialog" type="button">Close</button>
+                <button class="primary" id="saveProgress" type="button">Save progress</button>
+            </div>
+        </dialog>
+        <dialog id="loginDialog">
+            <div class="dialog-header">
+                <div>
+                    <h2>Administrator sign in</h2>
+                    <p>Sign in with your authorized account to manage learning goals.</p>
+                </div>
+                <button class="close" type="button" data-close="loginDialog" aria-label="Close">×</button>
+            </div>
+            <form id="loginForm">
+                <label>Work email<input id="loginEmail" type="email" placeholder="you@company.com" autocomplete="username" required></label>
+                <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+                <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
+                <button id="signInButton" class="primary full" type="submit">Sign in</button>
+                <button id="resetLink" class="text-button full" type="button">Set or reset password</button>
+            </form>
+        </dialog>
+        <dialog id="resetDialog">
+            <div class="dialog-header">
+                <div>
+                    <h2>Set your password</h2>
+                    <p>Choose a unique password with at least 12 characters.</p>
+                </div>
+                <button class="close" type="button" data-close="resetDialog" aria-label="Close">×</button>
+            </div>
+            <form id="resetForm">
+                <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+                <label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+                <p id="resetMessage" class="form-message" role="status" aria-live="polite"></p>
+                <button id="savePassword" class="primary full" type="submit">Save password</button>
+            </form>
+        </dialog>
+        <dialog id="assignDialog">
+            <div class="dialog-header">
+                <div>
+                    <h2>Assign training</h2>
+                    <p>Choose an employee and give them a training task.</p>
+                </div>
+                <button class="close" type="button" data-close="assignDialog" aria-label="Close">×</button>
+            </div>
+            <form id="assignForm">
+                <label>Employee<select id="assignStaff" required></select></label>
+                <label>Training title<input id="assignTitle" maxlength="120" placeholder="e.g. Lead an effective team workshop" required></label>
+                <div class="form-grid">
+                    <label>Resource type<select id="assignKind"><option>Article</option><option>Video</option><option>Course</option></select></label>
+                    <label>Due date<input id="assignDate" type="date" required></label>
+                </div>
+                <label>Description<textarea id="assignDescription" rows="3" maxlength="400" required></textarea></label>
+                <label>Estimated minutes<input type="number" id="assignMinutes" value="20" min="1" max="1000" required></label>
+                <label class="publish"><input id="assignPublic" type="checkbox"> Share publicly (fictional learning data only)</label>
+                <p id="assignMessage" class="form-message" role="status"></p>
+                <button class="primary full" id="saveGoal" type="submit">Assign training</button>
+            </form>
+        </dialog>
+        <div id="toast" role="status" hidden></div>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="script.js"></script>
+    </body>
 </html>
