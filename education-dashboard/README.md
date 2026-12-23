@@ -13,7 +13,7 @@ An original staff-training dashboard inspired by the provided education-dashboar
 ## Show that the database is real
 The app loads staff and learning goals using Supabase SELECT queries every time it opens or when Refresh is clicked. There are eight fictional staff records and 24 learning goals in the connected project's `education_staff` and `education_goals` tables. In the Supabase Table Editor, change a fictional goal's progress to 100 and refresh the dashboard; it moves from In progress to Completed.
 
-To change or assign goals directly from the dashboard, first choose Manage access and sign in with the email already authorized for this project. A secure link is sent to the administrator. Keep Live Server running when opening the link. The app only allows the approved admin to save. New goals are private unless the fictional-demo checkbox is selected.
+To change or assign goals, choose Manage access and use the email already authorized for this project. The first time, enter that email and select **Set or reset password**. Keep Live Server running, open the email link and choose a unique password (at least 12 characters). From then on use email and password to sign in. Passwords are never stored in the project source. Only the approved administrator can save changes. New goals are private unless the fictional-demo checkbox is selected.
 
 ## Files
 - index.html — structure of the dashboard, detail and admin forms.

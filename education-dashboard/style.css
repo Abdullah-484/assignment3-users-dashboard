@@ -64,6 +64,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .secondary, #statusFilter { background: #ffffff; color: #3a506a; border-color: #d6dfeb; }
 .secondary:hover, #statusFilter:hover { background: #edf3fb; border-color: #9eb8d9; }
 .full { width: 100%; }
+.text-button { margin-top: 9px; padding: 9px; border: 0; border-radius: 7px; background: transparent; color: var(--brand); font-weight: 600; font-size: 13px; }
+.text-button:hover { background: #edf3fb; text-decoration: underline; }
 
 /* Dashboard overview */
 .workspace { width: 100%; max-width: 1660px; padding: 28px 30px 48px; min-width: 0; margin: 0 auto; scroll-margin-top: var(--header-height); }

@@ -111,13 +111,28 @@
 
   <dialog id="loginDialog">
     <div class="dialog-header">
-      <div><h2>Workspace access</h2><p>Verify your authorized email to manage learning goals. Viewing the board does not require sign-in.</p></div>
+      <div><h2>Workspace access</h2><p>Sign in with your authorized account to manage learning goals.</p></div>
       <button class="close" data-close="loginDialog" aria-label="Close">×</button>
     </div>
     <form id="loginForm">
-      <label>Work email<input id="loginEmail" type="email" placeholder="you@company.com" autocomplete="email" required></label>
-      <p id="loginMessage" class="form-message" role="status"></p>
-      <button id="sendLink" class="primary full" type="submit">Send sign-in link</button>
+      <label>Work email<input id="loginEmail" type="email" placeholder="you@company.com" autocomplete="username" required></label>
+      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+      <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
+      <button id="signInButton" class="primary full" type="submit">Sign in</button>
+      <button id="resetLink" class="text-button full" type="button">Set or reset password</button>
+    </form>
+  </dialog>
+
+  <dialog id="resetDialog">
+    <div class="dialog-header">
+      <div><h2>Set your password</h2><p>Choose a unique password with at least 12 characters.</p></div>
+      <button class="close" data-close="resetDialog" aria-label="Close">×</button>
+    </div>
+    <form id="resetForm">
+      <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+      <p id="resetMessage" class="form-message" role="status" aria-live="polite"></p>
+      <button id="savePassword" class="primary full" type="submit">Save password</button>
     </form>
   </dialog>
 

@@ -258,30 +258,103 @@ $("assignForm").onsubmit = async event => {
   finally { $("saveGoal").disabled = false; }
 };
 
-// Visitors can open the dashboard immediately. Admin verification is optional.
+// The board is public; only the approved administrator can manage goals.
 function requestLogin() {
   $("loginMessage").textContent = "";
+  $("loginPassword").value = "";
   $("loginDialog").showModal();
 }
 $("adminButton").onclick = async () => {
-  if (admin) { const { error } = await db.auth.signOut(); if (error) { console.error(error); toast("Sign-out failed. Please try again."); } }
-  else requestLogin();
+  if (admin) {
+    const { error } = await db.auth.signOut();
+    if (error) toast("Sign-out failed. Please try again.");
+  } else requestLogin();
 };
+
+// Regular sign-in: password goes to Supabase Auth, not into this source file.
 $("loginForm").onsubmit = async event => {
   event.preventDefault();
   if (!db) { $("loginMessage").textContent = "Connection unavailable. Please try again."; return; }
-  if (location.protocol === "file:") { $("loginMessage").textContent = "Open the workspace using a local web server before signing in."; return; }
-  $("sendLink").disabled = true;
+  $("signInButton").disabled = true;
+  $("resetLink").disabled = true;
+  $("loginMessage").textContent = "";
   try {
-    const { error } = await db.auth.signInWithOtp({
+    const { error } = await db.auth.signInWithPassword({
       email: $("loginEmail").value.trim(),
-      options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname }
+      password: $("loginPassword").value
     });
     if (error) throw error;
-    $("loginMessage").textContent = "Check your inbox and open the sign-in link on this device while the workspace is running.";
-  } catch (error) { console.error(error); $("loginMessage").textContent = "Could not send the sign-in link. Check your authorized email and try again."; }
-  finally { $("sendLink").disabled = false; }
+    $("loginMessage").textContent = "Checking workspace access…";
+  } catch (error) {
+    $("loginMessage").textContent = "Incorrect email or password. If you have not set a password yet, select Set or reset password.";
+  } finally {
+    $("loginPassword").value = "";
+    $("signInButton").disabled = false;
+    $("resetLink").disabled = false;
+  }
 };
+
+// One-time password setup (or forgotten password): verify email ownership.
+$("resetLink").onclick = async () => {
+  if (!$("loginEmail").reportValidity()) return;
+  if (!db || location.protocol === "file:") {
+    $("loginMessage").textContent = "Run the workspace through Live Server and try again.";
+    return;
+  }
+  $("signInButton").disabled = true;
+  $("resetLink").disabled = true;
+  try {
+    const { error } = await db.auth.resetPasswordForEmail(
+      $("loginEmail").value.trim(),
+      { redirectTo: location.origin + location.pathname }
+    );
+    if (error) throw error;
+    $("loginMessage").textContent = "If this email is registered, a password setup link will arrive. Keep Live Server running and open the link on this device.";
+  } catch (error) {
+    $("loginMessage").textContent = "Could not send the password link. Wait a moment and try again.";
+  } finally {
+    $("signInButton").disabled = false;
+    $("resetLink").disabled = false;
+  }
+};
+
+let recoveryPending = false;
+function openPasswordSetup() {
+  recoveryPending = true;
+  if ($("loginDialog").open) $("loginDialog").close();
+  $("resetForm").reset();
+  $("resetMessage").textContent = "";
+  if (!$("resetDialog").open) $("resetDialog").showModal();
+}
+$("resetForm").onsubmit = async event => {
+  event.preventDefault();
+  if (!recoveryPending || !db) return;
+  const password = $("newPassword").value;
+  if (password.length < 12 || password !== $("confirmPassword").value) {
+    $("resetMessage").textContent = "Use at least 12 characters and enter the same password twice.";
+    return;
+  }
+  $("savePassword").disabled = true;
+  try {
+    const { error } = await db.auth.updateUser({ password });
+    if (error) throw error;
+    recoveryPending = false;
+    $("resetForm").reset();
+    $("resetDialog").close();
+    toast("Password saved. Use your email and password next time.");
+  } catch (error) {
+    $("resetMessage").textContent = "Unable to save password. Choose a strong password or request a fresh link.";
+  } finally {
+    $("savePassword").disabled = false;
+  }
+};
+$("resetDialog").addEventListener("close", () => {
+  $("resetForm").reset();
+  if (recoveryPending) {
+    recoveryPending = false;
+    db.auth.signOut();
+  }
+});
 async function verifyAdmin(session) {
   admin = false;
   if (!session) {
@@ -295,6 +368,9 @@ async function verifyAdmin(session) {
   }
   $("adminButton").textContent = admin ? "Sign out" : "Manage access";
   if (admin && $("loginDialog").open) $("loginDialog").close();
+  if (session && !admin && $("loginDialog").open) {
+    $("loginMessage").textContent = "This account is not authorized to manage this workspace.";
+  }
   await loadData();
 }
 document.querySelectorAll("[data-close]").forEach(button => {
@@ -302,7 +378,12 @@ document.querySelectorAll("[data-close]").forEach(button => {
 });
 if (db) {
   db.auth.onAuthStateChange((event, session) => {
-    if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
+    if (event === "PASSWORD_RECOVERY" && session) {
+      setTimeout(() => {
+        openPasswordSetup();
+        verifyAdmin(session);
+      }, 0);
+    } else if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
       setTimeout(() => verifyAdmin(session), 0);
     }
   });
