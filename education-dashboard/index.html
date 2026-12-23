@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillTrack | Staff Learning Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="logo">S<span></span></span><span>SkillTrack<small>LEARNING WORKSPACE</small></span></a>
+    <nav class="header-nav" aria-label="Main navigation">
+      <a href="#overview" class="nav-active">Overview</a>
+      <a href="#board">Learning board</a>
+      <a href="https://supabase.com/dashboard/project/jvpclfmkzqdiwvaefiwm/editor" target="_blank" rel="noopener">Database ↗</a>
+    </nav>
+    <div class="header-right"><span class="connection" id="connection"><i></i> Connecting</span><button id="adminButton" class="secondary" type="button">Admin access</button></div>
+  </header>
+
+  <main class="workspace" id="overview">
+    <section class="page-intro">
+      <div><p class="kicker">STAFF EDUCATION</p><h1>Learning progress</h1><p>Track your team's skills, development goals and achievements.</p></div>
+      <button id="assignButton" class="primary" type="button"><span>＋</span> Assign learning goal</button>
+    </section>
+
+    <section class="stats" aria-label="Learning summary">
+      <article class="stat-card"><span class="stat-icon violet">♙</span><div><p>Staff members</p><strong id="staffCount">—</strong></div><span class="stat-caption">Total team</span></article>
+      <article class="stat-card"><span class="stat-icon sky">◷</span><div><p>Active goals</p><strong id="activeCount">—</strong></div><span class="stat-caption">In progress</span></article>
+      <article class="stat-card"><span class="stat-icon green">✓</span><div><p>Completed goals</p><strong id="completedCount">—</strong></div><span class="stat-caption">Achieved</span></article>
+      <article class="stat-card completion"><div><p>Completion rate</p><strong id="completionRate">—</strong><div class="track"><span id="completionBar"></span></div></div><span class="stat-caption">All learning goals</span></article>
+    </section>
+
+    <section id="board" class="board">
+      <div class="board-heading"><div><h2>Team learning board</h2><p id="boardCount">Loading staff profiles…</p></div><button class="secondary" id="refreshButton" type="button">↻ Refresh</button></div>
+      <div class="toolbar">
+        <nav id="teamFilters" class="team-tabs" aria-label="Filter departments"></nav>
+        <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="searchInput" placeholder="Search staff or goals…" aria-label="Search staff or goals"></label>
+      </div>
+      <div class="board-labels"><span>Staff &amp; skills</span><span><i class="key active-key"></i> In progress</span><span><i class="key complete-key"></i> Completed</span></div>
+      <p id="message" class="message" role="status">Loading data from Supabase…</p>
+      <div id="staffRows"></div>
+    </section>
+    <footer>Web Technology · Assignment 3 <span>HTML · CSS · JavaScript · Supabase</span></footer>
+  </main>
+
+  <dialog id="goalDialog">
+    <div class="dialog-header"><div><span id="detailKind" class="kind"></span><h2 id="detailTitle"></h2></div><button class="close" data-close="goalDialog" aria-label="Close">×</button></div>
+    <div class="detail-illustration"><span id="detailSymbol"></span><div><p>LEARNING PLAN</p><strong id="detailStaff"></strong></div></div>
+    <p id="detailDescription" class="description"></p>
+    <div class="detail-meta"><div><span>Due date</span><b id="detailDate"></b></div><div><span>Duration</span><b id="detailMinutes"></b></div><div><span>Status</span><b id="detailStatus"></b></div></div>
+    <label class="progress-label" for="goalProgress">Learning progress <strong id="detailPercent"></strong></label>
+    <input type="range" id="goalProgress" min="0" max="100" step="5">
+    <p id="goalMessage" class="form-message" role="status"></p>
+    <div class="dialog-actions"><button class="secondary" data-close="goalDialog" type="button">Close</button><button class="primary" id="saveProgress" type="button">Save progress</button></div>
+  </dialog>
+
+  <dialog id="loginDialog">
+    <div class="dialog-header"><div><h2>Admin verification</h2><p>Anyone can view the fictional demo data. Only the approved administrator can save changes.</p></div><button class="close" data-close="loginDialog" aria-label="Close">×</button></div>
+    <form id="loginForm">
+      <label>Authorized email<input id="loginEmail" type="email" placeholder="Enter your approved email" required></label>
+      <p id="loginMessage" class="form-message" role="status"></p>
+      <button id="sendLink" class="primary full" type="submit">Send secure sign-in link</button>
+    </form>
+  </dialog>
+
+  <dialog id="assignDialog">
+    <div class="dialog-header"><div><h2>Assign learning goal</h2><p>Save a new learning objective to Supabase.</p></div><button class="close" data-close="assignDialog" aria-label="Close">×</button></div>
+    <form id="assignForm">
+      <label>Staff member<select id="assignStaff" required></select></label>
+      <label>Goal title<input id="assignTitle" maxlength="120" placeholder="e.g. Learn CSS Grid" required></label>
+      <div class="form-grid"><label>Resource type<select id="assignKind"><option>Article</option><option>Video</option><option>Course</option></select></label><label>Due date<input id="assignDate" type="date" required></label></div>
+      <label>Description<textarea id="assignDescription" rows="3" maxlength="400" required></textarea></label>
+      <label>Estimated minutes<input type="number" id="assignMinutes" value="20" min="1" max="1000" required></label>
+      <label class="publish"><input id="assignPublic" type="checkbox"> Publish fictional demo goal for visitors</label>
+      <p id="assignMessage" class="form-message" role="status"></p>
+      <button class="primary full" id="saveGoal" type="submit">Assign goal</button>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
