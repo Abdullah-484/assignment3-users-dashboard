@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let staff = [], goals = [], team = "All teams", currentGoal = null;
 let admin = false, loadId = 0;
+let goalStatus = "all";
 const symbols = { Article: "▤", Video: "▶", Course: "▣" };
 
 function element(tag, className, text) {
@@ -147,8 +148,10 @@ function render() {
   const query = $("searchInput").value.trim().toLowerCase();
   const visible = staff.filter(person => {
     const personMatch = [person.name, person.role, person.team, person.competency].join(" ").toLowerCase().includes(query);
-    const goalMatch = goals.some(g => g.staff_id === person.id && [g.title,g.kind,g.description].join(" ").toLowerCase().includes(query));
-    return (team === "All teams" || person.team === team) && (personMatch || goalMatch);
+    const items = goals.filter(g => g.staff_id === person.id && matchesStatus(g));
+    const goalMatch = items.some(g => [g.title,g.kind,g.description].join(" ").toLowerCase().includes(query));
+    return (team === "All teams" || person.team === team) &&
+      (goalStatus === "all" || items.length > 0) && (personMatch || goalMatch);
   });
   $("staffRows").replaceChildren();
   $("boardCount").textContent = visible.length + " of " + staff.length + " staff members";
@@ -156,17 +159,37 @@ function render() {
   for (const person of visible) {
     const items = goals.filter(g => g.staff_id === person.id);
     const row = element("article", "staff-row");
-    row.append(staffProfile(person), goalGroup(items.filter(g => g.progress < 100), false), goalGroup(items.filter(g => g.progress === 100), true));
+    row.append(staffProfile(person));
+    if (goalStatus !== "completed") row.append(goalGroup(items.filter(g => g.progress < 100), false));
+    if (goalStatus !== "active") row.append(goalGroup(items.filter(g => g.progress === 100), true));
     $("staffRows").append(row);
   }
 }
+// Sidebar and status filter share the same learning-board view.
+function matchesStatus(goal) {
+  return goalStatus === "all" || (goalStatus === "active" ? goal.progress < 100 : goal.progress === 100);
+}
+function setView(view) {
+  goalStatus = view === "overview" ? "all" : view;
+  $("statusFilter").value = goalStatus;
+  $("board").dataset.status = goalStatus;
+  document.querySelectorAll(".side-nav a").forEach(link => {
+    const selected = link.dataset.view === view;
+    link.classList.toggle("nav-active", selected);
+    if (selected) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  render();
+}
 $("searchInput").addEventListener("input", render);
-document.querySelectorAll(".header-nav a").forEach(link => {
-  link.onclick = () => {
-    document.querySelectorAll(".header-nav a").forEach(a => a.classList.remove("nav-active"));
-    link.classList.add("nav-active");
-  };
+$("searchInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") $("board").scrollIntoView({ block: "start" });
 });
+$("statusFilter").onchange = () => setView($("statusFilter").value);
+document.querySelectorAll(".side-nav a").forEach(link => {
+  link.onclick = () => setView(link.dataset.view);
+});
+$("sidebarAssign").onclick = () => $("assignButton").click();
 $("refreshButton").onclick = loadData;
 
 // Goal detail dialog: display the selected database record.

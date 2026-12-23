@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#12382f">
+  <meta name="theme-color" content="#151326">
   <title>SkillTrack — Team Learning</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,24 +13,40 @@
       <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
       SkillTrack<span class="brand-dot">.</span>
     </a>
-    <nav class="header-nav" aria-label="Main navigation">
-      <a href="#overview" class="nav-active">Overview</a>
-      <a href="#board">Team development</a>
-    </nav>
+    <label class="search"><span aria-hidden="true"></span><input type="search" id="searchInput" placeholder="Search team members or goals" aria-label="Search team members or goals"></label>
     <div class="header-right">
       <span class="connection" id="connection"><i></i> Connecting</span>
       <button id="adminButton" class="secondary" type="button">Manage access</button>
     </div>
   </header>
 
-  <main class="workspace" id="overview">
-    <section class="page-intro">
-      <div>
-        <h1>Team learning</h1>
-        <p>Develop your people. Track their goals and celebrate their progress.</p>
-      </div>
-      <button id="assignButton" class="primary" type="button"><span>+</span> Assign goal</button>
-    </section>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Workspace">
+      <p class="menu-label">Workspace</p>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-active" href="#overview" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span> Overview</a>
+        <a href="#board" data-view="all"><span class="nav-icon" aria-hidden="true">♙</span> Team learning</a>
+        <a href="#board" data-view="active"><span class="nav-icon" aria-hidden="true">◷</span> Active goals</a>
+        <a href="#board" data-view="completed"><span class="nav-icon" aria-hidden="true">✓</span> Achievements</a>
+      </nav>
+      <div class="side-divider"></div>
+      <button id="sidebarAssign" class="side-action" type="button"><span class="nav-icon" aria-hidden="true">+</span> Assign a goal</button>
+    </aside>
+
+    <main class="workspace" id="overview">
+      <section class="page-intro">
+        <div class="hero-copy">
+          <h1>Team learning dashboard</h1>
+          <p>Build skills, monitor learning goals and celebrate your team's progress.</p>
+          <a class="hero-link" href="#board">Explore team progress <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="art-card art-back"><i></i><i></i><i></i></div>
+          <div class="art-card art-front"><span>↗</span><div class="art-bars"><i></i><i></i><i></i><i></i></div></div>
+          <div class="art-dot"></div>
+        </div>
+      </section>
 
     <section class="stats" aria-label="Learning summary">
       <article class="stat-card">
@@ -58,17 +74,25 @@
     <section id="board" class="board">
       <div class="board-heading">
         <div><h2>Development board</h2><p id="boardCount">Loading team members…</p></div>
-        <button class="secondary" id="refreshButton" type="button">↻ &nbsp; Refresh</button>
+        <div class="board-actions">
+          <select id="statusFilter" aria-label="Filter goal status">
+            <option value="all">All goals</option>
+            <option value="active">In progress</option>
+            <option value="completed">Completed</option>
+          </select>
+          <button class="secondary" id="refreshButton" type="button">↻ Refresh</button>
+          <button id="assignButton" class="primary" type="button"><span>+</span> Assign goal</button>
+        </div>
       </div>
       <div class="toolbar">
         <nav id="teamFilters" class="team-tabs" aria-label="Filter departments"></nav>
-        <label class="search"><span aria-hidden="true"></span><input type="search" id="searchInput" placeholder="Search team or goals" aria-label="Search team or goals"></label>
       </div>
       <div class="board-labels"><span>Team member &amp; skills</span><span><i class="key active-key"></i> Active goals</span><span><i class="key complete-key"></i> Completed goals</span></div>
       <p id="message" class="message" role="status">Loading learning activity…</p>
       <div id="staffRows"></div>
     </section>
-  </main>
+    </main>
+  </div>
 
   <dialog id="goalDialog">
     <div class="dialog-header">
