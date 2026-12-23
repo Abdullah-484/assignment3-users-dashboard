@@ -3,62 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fa">
-  <title>PeopleHub | Users</title>
+  <meta name="theme-color" content="#f3f6fa">
+  <title>PeopleDesk — User Management</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html" aria-label="PeopleHub home"><span class="brand-mark" aria-hidden="true">P</span> People<span>Hub</span></a>
-    <span class="header-divider"></span>
-    <span class="current-page">Users</span>
+    <a class="brand" href="#overview" aria-label="PeopleDesk home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>PeopleDesk<span class="brand-dot">.</span></a>
+    <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="searchInput" type="search" placeholder="Search users by name, email or location..." aria-label="Search users"></label>
     <div class="header-right">
       <span class="connection" id="connection"><i></i> Connecting</span>
-      <span id="roleLabel" class="role-label">Guest</span>
+      <div class="account-status"><span class="account-avatar" aria-hidden="true" id="accountInitial">G</span><span id="roleLabel" class="role-label">Guest</span></div>
       <button id="accountButton" class="secondary" type="button" hidden>Account</button>
-      <button id="adminButton" class="secondary" type="button">Admin sign in</button>
+      <button id="adminButton" class="primary" type="button">Admin sign in</button>
     </div>
   </header>
 
-  <main class="workspace">
-    <div class="page-heading">
-      <div><h1>Users dashboard</h1><p>View and manage user profiles and contact information.</p></div>
-      <button id="addUser" class="primary" type="button"><span aria-hidden="true">+</span> Add user</button>
-    </div>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <p class="menu-label">Workspace</p>
+      <nav class="side-nav" aria-label="Dashboard sections">
+        <a class="nav-active" href="#overview" id="overviewNav" aria-current="location"><span class="nav-icon" data-icon="dashboard"></span> Overview</a>
+        <a href="#directory" id="allNav"><span class="nav-icon" data-icon="users"></span> All users</a>
+        <a href="#directory" id="recentNav"><span class="nav-icon" data-icon="clock"></span> Recently added</a>
+        <a href="#directory" id="publishedNav"><span class="nav-icon" data-icon="globe"></span> Published profiles</a>
+        <a href="#directory" id="privateNav" hidden><span class="nav-icon" data-icon="lock"></span> Private profiles</a>
+      </nav>
+      <div class="side-divider"></div>
+      <p class="menu-label">Management</p>
+      <button id="sidebarAdd" class="side-action" type="button"><span class="nav-icon" data-icon="add"></span>Add user</button>
+      <button id="sidebarAccount" class="side-action" type="button"><span class="nav-icon" data-icon="settings"></span>Account &amp; access</button>
+      <div class="sidebar-bottom"><span class="workspace-mark" aria-hidden="true"><span data-icon="shield"></span></span><div><strong>User management</strong><small id="workspaceRole">Guest workspace</small></div></div>
+    </aside>
 
-    <section class="stats" aria-label="User statistics">
-      <article class="stat"><div class="stat-top"><span>Total users</span><span class="metric-icon people" aria-hidden="true">♙</span></div><strong id="totalUsers">—</strong><p>Profiles in your directory</p></article>
-      <article class="stat"><div class="stat-top"><span>New this week</span><span class="metric-icon recent" aria-hidden="true">↗</span></div><strong id="recentUsers">—</strong><p>Added in the last 7 days</p></article>
-      <article class="stat"><div class="stat-top"><span>Locations</span><span class="metric-icon location" aria-hidden="true">⌖</span></div><strong id="locationCount">—</strong><p>Distinct user locations</p></article>
-      <article class="stat"><div class="stat-top"><span>Profile photos</span><span class="metric-icon photos" aria-hidden="true">▧</span></div><strong id="photoCount">—</strong><p id="photoCaption">Users with a profile photo</p></article>
-    </section>
+    <main id="overview" class="workspace">
+      <section class="welcome page-heading" aria-label="Dashboard overview">
+        <div class="welcome-copy"><h1>Users dashboard</h1><p>Manage user profiles, contact details and profile visibility.</p>
+          <button id="browseDirectory" type="button" class="welcome-link">Browse directory <span data-icon="arrow"></span></button>
+        </div>
+        <button id="addUser" class="primary" type="button"><span data-icon="add"></span> Add user</button>
+      </section>
 
-    <section class="directory" aria-label="User directory">
-      <div class="directory-heading">
-        <div><h2>User directory <span id="resultCount" class="count">—</span></h2><p id="accessNote">Guest preview · published sample profiles only</p></div>
-        <button id="refreshButton" class="secondary" type="button">↻ <span>Refresh</span></button>
-      </div>
-      <div class="toolbar">
-        <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="searchInput" type="search" placeholder="Search name, email or location" aria-label="Search users"></label>
-        <div class="filters">
-          <select id="locationFilter" aria-label="Filter location"><option value="">All locations</option></select>
-          <select id="sortFilter" aria-label="Sort users">
-            <option value="name">Name A–Z</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option>
-          </select>
-          <div class="view-toggle" aria-label="Directory layout">
-            <button id="gridButton" class="selected" aria-label="Grid view" aria-pressed="true" title="Grid view" type="button">▦</button>
-            <button id="listButton" aria-label="List view" aria-pressed="false" title="List view" type="button">☰</button>
+      <section class="stats" aria-label="User statistics">
+        <article class="stat"><div class="stat-top"><span>Total users</span><span class="metric-icon people" data-icon="users"></span></div><strong id="totalUsers">—</strong><p>Accessible directory profiles</p></article>
+        <article class="stat"><div class="stat-top"><span>New this week</span><span class="metric-icon recent" data-icon="clock"></span></div><strong id="recentUsers">—</strong><p>Added in the last 7 days</p></article>
+        <article class="stat"><div class="stat-top"><span>Locations</span><span class="metric-icon location" data-icon="pin"></span></div><strong id="locationCount">—</strong><p>Distinct user locations</p></article>
+        <article class="stat"><div class="stat-top"><span>Profile photos</span><span class="metric-icon photos" data-icon="image"></span></div><strong id="photoCount">—</strong><p id="photoCaption">Users with a profile photo</p></article>
+      </section>
+
+      <section id="directory" class="directory" aria-label="User directory">
+        <div class="directory-heading">
+          <div><h2 id="directoryTitle">User directory <span id="resultCount" class="count">—</span></h2><p id="accessNote">Published sample profiles only</p></div>
+          <button id="refreshButton" class="secondary" type="button"><span data-icon="refresh"></span> Refresh</button>
+        </div>
+        <div class="toolbar">
+          <div class="directory-tabs" aria-label="Profile filters">
+            <button type="button" class="filter-tab active" id="allTab" aria-pressed="true">All users</button>
+            <button type="button" class="filter-tab" id="recentTab" aria-pressed="false">Recent</button>
+            <button type="button" class="filter-tab" id="publishedTab" aria-pressed="false">Published</button>
+            <button type="button" class="filter-tab" id="privateTab" aria-pressed="false" hidden>Private</button>
+          </div>
+          <div class="filters">
+            <select id="locationFilter" aria-label="Filter location"><option value="">All locations</option></select>
+            <select id="sortFilter" aria-label="Sort users"><option value="name">Name A–Z</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+            <div class="view-toggle" aria-label="Directory layout">
+              <button id="gridButton" class="selected" aria-label="Grid view" aria-pressed="true" title="Grid view" type="button"><span data-icon="dashboard"></span></button>
+              <button id="listButton" aria-label="List view" aria-pressed="false" title="List view" type="button"><span data-icon="list"></span></button>
+            </div>
           </div>
         </div>
-      </div>
-      <div id="message" class="message" role="status">Loading users…</div>
-      <div id="users" class="user-grid"></div>
-      <div class="directory-footer" id="pager" hidden>
-        <span id="pageInfo"></span>
-        <div><button id="prevPage" class="secondary" type="button">Previous</button><button id="nextPage" class="secondary" type="button">Next</button></div>
-      </div>
-    </section>
-  </main>
+        <div id="message" class="message" role="status">Loading users…</div>
+        <div id="users" class="user-grid"></div>
+        <div class="directory-footer" id="pager" hidden><span id="pageInfo"></span><div><button id="prevPage" class="secondary" type="button">Previous</button><button id="nextPage" class="secondary" type="button">Next</button></div></div>
+      </section>
+    </main>
+  </div>
 
   <dialog id="profileDialog">
     <div class="dialog-heading"><h2>User profile</h2><button class="close" data-close="profileDialog" aria-label="Close" type="button">×</button></div>

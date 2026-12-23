@@ -11,6 +11,59 @@ let users = [], phase = "loading", page = 1, admin = false, sessionUser = null;
 let revision = 0, loadVersion = 0, profile = null, editing = null, deleting = null;
 let pendingAction = null, previewUrl = null, toastTimer, passwordMode = null, recoveryHandled = false;
 let busyWrite = false;
+let viewFilter = "all";
+
+// Only fixed, local icon artwork is inserted as markup; profile data uses textContent.
+const icons = {
+  dashboard:'<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m3 9v-2a5 5 0 0 0-3-4.6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pin:'<path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 6"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+  add:'<path d="M12 5v14M5 12h14"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="8"/>',
+  shield:'<path d="m12 3 8 3v6c0 4.5-4.3 8-8 10-3.7-2-8-5.5-8-10V6l8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.4 6M20 4v7h-7"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
+  phone:'<path d="M8 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2a13 13 0 0 1-6-6l2-2-2-5Z"/>'
+};
+function drawIcon(node,name) {
+  node.setAttribute("aria-hidden","true");
+  node.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(icons[name]||"")+'</svg>';
+}
+function icon(name,cls="") {
+  const span=element("span",cls);span.setAttribute("data-icon",name);drawIcon(span,name);return span;
+}
+document.querySelectorAll("[data-icon]").forEach(node=>drawIcon(node,node.dataset.icon));
+function isRecent(user){
+  const age=Date.now()-new Date(user.created_at).getTime();
+  return age>=0 && age<7*86400000;
+}
+function selectDirectory(filter,overview=false){
+  if(filter==="private"&&!admin)return;
+  viewFilter=filter;page=1;
+  for(const key of ["all","recent","published","private"]){
+    const selected=key===filter;
+    $(key+"Tab").classList.toggle("active",selected);
+    $(key+"Tab").setAttribute("aria-pressed",String(selected));
+    $(key+"Nav").classList.toggle("nav-active",selected&&!overview);
+    if(selected&&!overview)$(key+"Nav").setAttribute("aria-current","location");else $(key+"Nav").removeAttribute("aria-current");
+  }
+  $("overviewNav").classList.toggle("nav-active",overview);
+  if(overview)$("overviewNav").setAttribute("aria-current","location");else $("overviewNav").removeAttribute("aria-current");
+  render();
+}
+for(const key of ["all","recent","published","private"]){
+  $(key+"Nav").onclick=()=>selectDirectory(key);
+  $(key+"Tab").onclick=()=>selectDirectory(key);
+}
+$("overviewNav").onclick=()=>selectDirectory("all",true);
+$("browseDirectory").onclick=()=>{selectDirectory("all");document.getElementById("directory").scrollIntoView({behavior:"smooth"});};
+$("sidebarAdd").onclick=()=>openEditor();
+$("sidebarAccount").onclick=()=>admin?$("accountButton").onclick():requestLogin();
 
 function element(tag, className, content) {
   const node = document.createElement(tag);
@@ -50,7 +103,7 @@ function avatar(user, extra = "") {
 }
 function detail(icon,text) {
   const div=element("div","detail-row");
-  const symbol=element("span","detail-icon",icon);symbol.setAttribute("aria-hidden","true");
+  const symbol=element("span","detail-icon");symbol.setAttribute("data-icon",icon);drawIcon(symbol,icon);
   div.append(symbol,element("span","detail-text",text));return div;
 }
 function card(user) {
@@ -58,37 +111,34 @@ function card(user) {
   const info=element("div","identity");
   const email=element("p","user-email",user.email);email.title=user.email;
   info.append(element("h3","",user.name),email);
-  if(admin)info.append(element("span","visibility",user.is_public?"Published":"Private"));
+  if(admin)info.append(element("span","visibility"+(user.is_public?"":" private"),user.is_public?"Published":"Private"));
   const details=element("div","details");
-  details.append(detail("⌖",user.city),detail("☎",user.phone));
+  details.append(detail("pin",user.city),detail("phone",user.phone));
   const actions=element("div","card-actions");
   const button=element("button","view-profile","View profile");button.type="button";
   button.setAttribute("aria-label","View profile for "+user.name);button.onclick=()=>openProfile(user);
-  actions.append(button);article.append(avatar(user),info,details,actions);return article;
+  button.append(icon("arrow"));actions.append(button);article.append(avatar(user),info,details,actions);return article;
 }
 
 // Every visible profile and statistic comes from the database.
 function render() {
   const ready=phase==="ready";
-  const recent=users.filter(user=>{
-    const age=Date.now()-new Date(user.created_at).getTime();
-    return age>=0 && age<7*86400000;
-  }).length;
+  const recent=users.filter(isRecent).length;
   const photos=users.filter(user=>user.photo_path||user.image_url).length;
-  const locations=[...new Set(users.map(user=>user.city.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const locations=[...new Set(users.map(user=>String(user.city||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   $("totalUsers").textContent=ready?users.length:"—";
   $("recentUsers").textContent=ready?recent:"—";
   $("locationCount").textContent=ready?locations.length:"—";
   $("photoCount").textContent=ready?photos:"—";
   $("photoCaption").textContent=ready&&users.length?Math.round(photos/users.length*100)+"% of profiles":"Users with a profile photo";
-  $("accessNote").textContent=admin?"Administrator access · manage user profiles":"Guest preview · published sample profiles only";
+  $("accessNote").textContent=admin?"Manage user profiles and their visibility":"Guest preview · published sample profiles only";
   const locationValue=$("locationFilter").value;
   $("locationFilter").replaceChildren();
   const all=element("option","","All locations");all.value="";$("locationFilter").append(all);
   for(const city of locations){const option=element("option","",city);option.value=city;$("locationFilter").append(option);}
   $("locationFilter").value=locations.includes(locationValue)?locationValue:"";
   const query=$("searchInput").value.trim().toLowerCase(), location=$("locationFilter").value;
-  const list=users.filter(user=>(!location||user.city.trim()===location)&&[user.name,user.email,user.city,user.phone].join(" ").toLowerCase().includes(query));
+  const list=users.filter(user=>(viewFilter==="all"||(viewFilter==="recent"&&isRecent(user))||(viewFilter==="published"&&user.is_public)||(viewFilter==="private"&&!user.is_public))&&(!location||String(user.city||"").trim()===location)&&[user.name,user.email,user.city,user.phone].join(" ").toLowerCase().includes(query));
   if($("sortFilter").value==="newest")list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   else if($("sortFilter").value==="oldest")list.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
   else list.sort((a,b)=>a.name.localeCompare(b.name));
@@ -306,14 +356,19 @@ $("passwordForm").onsubmit=async event=>{
 };
 $("passwordDialog").addEventListener("close",()=>{const recovery=passwordMode==="recovery";passwordMode=null;$("passwordForm").reset();if(recovery)signOut();});
 function showAccess(){
-  $("roleLabel").textContent=admin?"Administrator":"Guest";$("accountButton").hidden=!admin;$("adminButton").textContent=admin?"Sign out":"Admin sign in";
+  $("roleLabel").textContent=admin?"Administrator":"Guest";
+  $("accountInitial").textContent=admin?"A":"G";
+  $("workspaceRole").textContent=admin?"Administrator workspace":"Guest workspace";
+  $("privateNav").hidden=!admin;$("privateTab").hidden=!admin;
+  if(!admin&&viewFilter==="private")selectDirectory("all",true);
+  $("accountButton").hidden=!admin;$("adminButton").textContent=admin?"Sign out":"Admin sign in";
 }
 async function signOut(){
   if(!db||busyWrite)return;
   admin=false;sessionUser=null;++revision;++loadVersion;users=[];page=1;phase="loading";pendingAction=null;passwordMode=null;recoveryIntent=false;
   showAccess();for(const id of ["profileDialog","editorDialog","deleteDialog","accountDialog","passwordDialog"])close(id);render();
   const {error}=await db.auth.signOut({scope:"local"});
-  if(error){phase="error";setConnection(false);render();toast("Sign-out could not complete. Please retry.");}
+  if(error){phase="error";setConnection(false);render();toast("Sign-out could not complete. Reload and try again.");}
 }
 $("adminButton").onclick=()=>admin?signOut():requestLogin();
 $("accountButton").onclick=()=>{if(admin&&sessionUser){$("accountEmail").textContent=sessionUser.email||"Authorized administrator";show("accountDialog");}};

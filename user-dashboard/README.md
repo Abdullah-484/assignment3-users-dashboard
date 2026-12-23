@@ -1,11 +1,9 @@
-# PeopleHub — User Directory
+# PeopleDesk — Admin Users Dashboard
 
-A responsive, single-page user dashboard. Open this folder in VS Code, then run `index.html` with Live Server. Internet access is needed.
+One responsive page with a user directory, contact cards, summary metrics, filters, and profile management. Open the folder in VS Code and run index.html using Live Server. Internet access is required for database access and linked profile photos.
 
-The directory uses the existing `managed_users` table. It loads published fictional sample profiles for guests. All metrics are calculated from these records, not hardcoded. Search, filter, sort, switch layout, and open a profile without signing in.
+The application connects to the existing managed_users table. Guest access displays published fictional sample profiles. New user profiles are private by default. These are directory contacts, not separate login accounts. Only authorized administrators can create, edit, delete or upload profile pictures under the existing database policies.
 
-Authorized administrators can create, edit and delete directory profiles and upload pictures. New profiles are private by default; publish only fictional demonstration data. These records are directory contacts, not authentication accounts. The existing database access policies and administrator allowlist control authorization.
+Sign in with the dashboard administrator's existing email and password. Use the password reset flow if you have not set a password, then sign in with email and password. Use an allowlisted Live Server redirect if email recovery is needed. No password or privileged database key is stored in the code. Do not publish real contact information to the public demo directory.
 
-Sign in using the existing administrator email and dashboard password. If you have not set a password, use **Set or reset password** from the login dialog, or the email sign-in link followed by **Account → Set or change password**. Use a permitted Live Server redirect address in authentication settings.
-
-The public project key is in script.js. Never put a password, service-role key or other privileged secret in the frontend. Do not publish real contact information. This folder is independent of the earlier dashboard layouts.
+The dashboard is deliberately a single HTML page; the sidebar and toolbar apply filters to the same directory, and profile management uses dialogs. No changes to existing database tables or policies are required.
