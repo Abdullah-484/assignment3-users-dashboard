@@ -1,4 +1,6 @@
-// Staff Education Dashboard — basic JavaScript + a real Supabase database.
+// Connect to the live database with a public publishable key.
+const SUPABASE_URL = "https://jvpclfmkzqdiwvaefiwm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_70idWtlEAPENuCAFyLqMww_wEHcxS-2";
 const $ = id => document.getElementById(id);
 const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let staff = [], goals = [], team = "All teams", currentGoal = null;
@@ -12,7 +14,7 @@ function element(tag, className, text) {
   return node;
 }
 function connection(connected) {
-  $("connection").replaceChildren(element("i"), document.createTextNode(connected ? " Database connected" : " Connection error"));
+  $("connection").replaceChildren(element("i"), document.createTextNode(connected ? " Live" : " Offline"));
   $("connection").classList.toggle("offline", !connected);
 }
 function toast(text) {
@@ -37,7 +39,7 @@ function statusLabel(kind) {
 // SELECT: staff information, skills and goals are loaded from Supabase.
 async function loadData() {
   if (!db) {
-    $("message").textContent = "Supabase library did not load. Check your internet connection and refresh.";
+    $("message").textContent = "Unable to load the learning board. Check your internet connection and refresh.";
     $("message").className = "message error";
     connection(false);
     return;
@@ -59,7 +61,8 @@ async function loadData() {
     render();
   } catch (error) {
     if (version !== loadId) return;
-    $("message").textContent = "Could not load database: " + error.message;
+    console.error(error);
+    $("message").textContent = "Unable to load team activity. Please try refreshing.";
     $("message").className = "message error";
     connection(false);
   } finally {
@@ -95,13 +98,14 @@ function staffProfile(person) {
     const photo = element("img");
     photo.src = person.avatar_url;
     photo.alt = person.name + " profile photo";
+    photo.loading = "lazy";
     photo.onerror = () => photo.remove();
     avatar.append(photo);
   }
   const details = element("div");
-  const skills = Object.entries(person.skills);
+  const skills = Object.entries(person.skills || {});
   const average = skills.length ? Math.round(skills.reduce((sum, item) => sum + Number(item[1]), 0) / skills.length) : 0;
-  details.append(element("h3", "", person.name), element("p", "", person.role), element("span", "points", average + " skill points"));
+  details.append(element("h3", "", person.name), element("p", "", person.role + " · " + person.team), element("span", "points", average + " skill points"));
   identity.append(avatar, details);
   const competency = element("p", "competency", "Key skill: ");
   competency.append(element("b", "", person.competency));
@@ -132,7 +136,7 @@ function goalCard(goal) {
 }
 function goalGroup(items, completed) {
   const group = element("div", "goal-group" + (completed ? " done" : ""));
-  group.append(element("p", "column-caption", completed ? "Completed" : "In progress"));
+  group.append(element("p", "column-caption", completed ? "Completed" : "Active goals"));
   if (!items.length) group.append(element("div", "empty-column", completed ? "No completed goals" : "No active goals"));
   else items.forEach(goal => group.append(goalCard(goal)));
   return group;
@@ -157,6 +161,12 @@ function render() {
   }
 }
 $("searchInput").addEventListener("input", render);
+document.querySelectorAll(".header-nav a").forEach(link => {
+  link.onclick = () => {
+    document.querySelectorAll(".header-nav a").forEach(a => a.classList.remove("nav-active"));
+    link.classList.add("nav-active");
+  };
+});
 $("refreshButton").onclick = loadData;
 
 // Goal detail dialog: display the selected database record.
@@ -173,7 +183,7 @@ function openGoal(goal) {
   $("detailStatus").textContent = goal.progress === 100 ? "Completed" : "In progress";
   $("goalProgress").value = goal.progress;
   $("detailPercent").textContent = goal.progress + "%";
-  $("goalMessage").textContent = admin ? "Change progress and save it to Supabase." : "Admin verification is required to save changes.";
+  $("goalMessage").textContent = admin ? "Update progress and save your changes." : "Verify workspace access to save changes.";
   $("goalDialog").showModal();
 }
 $("goalProgress").oninput = () => $("detailPercent").textContent = $("goalProgress").value + "%";
@@ -185,9 +195,9 @@ $("saveProgress").onclick = async () => {
       .update({ progress: Number($("goalProgress").value) }).eq("id", currentGoal.id).select("id").single();
     if (error) throw error;
     $("goalDialog").close();
-    toast("Progress saved in Supabase.");
+    toast("Progress updated.");
     await loadData();
-  } catch (error) { $("goalMessage").textContent = error.message; }
+  } catch (error) { console.error(error); $("goalMessage").textContent = "Unable to save progress. Please try again."; }
   finally { $("saveProgress").disabled = false; }
 };
 
@@ -219,9 +229,9 @@ $("assignForm").onsubmit = async event => {
     const { error } = await db.from("education_goals").insert(record).select("id").single();
     if (error) throw error;
     $("assignDialog").close();
-    toast("Learning goal saved in Supabase.");
+    toast("Learning goal assigned.");
     await loadData();
-  } catch (error) { $("assignMessage").textContent = error.message; }
+  } catch (error) { console.error(error); $("assignMessage").textContent = "Unable to assign this goal. Check the form and try again."; }
   finally { $("saveGoal").disabled = false; }
 };
 
@@ -231,13 +241,13 @@ function requestLogin() {
   $("loginDialog").showModal();
 }
 $("adminButton").onclick = async () => {
-  if (admin) { const { error } = await db.auth.signOut(); if (error) toast(error.message); }
+  if (admin) { const { error } = await db.auth.signOut(); if (error) { console.error(error); toast("Sign-out failed. Please try again."); } }
   else requestLogin();
 };
 $("loginForm").onsubmit = async event => {
   event.preventDefault();
-  if (!db) { $("loginMessage").textContent = "Supabase connection not available."; return; }
-  if (location.protocol === "file:") { $("loginMessage").textContent = "Open index.html using VS Code Live Server first."; return; }
+  if (!db) { $("loginMessage").textContent = "Connection unavailable. Please try again."; return; }
+  if (location.protocol === "file:") { $("loginMessage").textContent = "Open the workspace using a local web server before signing in."; return; }
   $("sendLink").disabled = true;
   try {
     const { error } = await db.auth.signInWithOtp({
@@ -245,8 +255,8 @@ $("loginForm").onsubmit = async event => {
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname }
     });
     if (error) throw error;
-    $("loginMessage").textContent = "Check your inbox. Open the sign-in link on the same computer with Live Server running.";
-  } catch (error) { $("loginMessage").textContent = error.message; }
+    $("loginMessage").textContent = "Check your inbox and open the sign-in link on this device while the workspace is running.";
+  } catch (error) { console.error(error); $("loginMessage").textContent = "Could not send the sign-in link. Check your authorized email and try again."; }
   finally { $("sendLink").disabled = false; }
 };
 async function verifyAdmin(session) {
@@ -254,13 +264,13 @@ async function verifyAdmin(session) {
   if (!session) {
     loadId++; staff = []; goals = []; team = "All teams";
     renderStats(); $("staffRows").replaceChildren();
-    $("message").textContent = "Loading published profiles…";
+    $("message").textContent = "Loading team members…";
   }
   if (session) {
     const { data } = await db.from("dashboard_admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
     admin = Boolean(data);
   }
-  $("adminButton").textContent = admin ? "Sign out" : "Admin access";
+  $("adminButton").textContent = admin ? "Sign out" : "Manage access";
   if (admin && $("loginDialog").open) $("loginDialog").close();
   await loadData();
 }
