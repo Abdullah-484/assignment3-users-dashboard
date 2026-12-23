@@ -3,131 +3,141 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f6fa">
-  <title>PeopleDesk — User Management</title>
+  <meta name="theme-color" content="#f4f6f5">
+  <title>SkillTrack — Employee Development</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#overview" aria-label="PeopleDesk home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>PeopleDesk<span class="brand-dot">.</span></a>
-    <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="searchInput" type="search" placeholder="Search users by name, email or location..." aria-label="Search users"></label>
-    <div class="header-right">
-      <span class="connection" id="connection"><i></i> Connecting</span>
-      <div class="account-status"><span class="account-avatar" aria-hidden="true" id="accountInitial">G</span><span id="roleLabel" class="role-label">Guest</span></div>
-      <button id="accountButton" class="secondary" type="button" hidden>Account</button>
-      <button id="adminButton" class="primary" type="button">Admin sign in</button>
-    </div>
-  </header>
-
   <div class="shell">
     <aside class="sidebar" aria-label="Workspace navigation">
-      <p class="menu-label">Workspace</p>
+      <a class="brand" href="#overview"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>SkillTrack<span class="brand-dot">.</span></a>
+      <p class="menu-label">WORKSPACE</p>
       <nav class="side-nav" aria-label="Dashboard sections">
-        <a class="nav-active" href="#overview" id="overviewNav" aria-current="location"><span class="nav-icon" data-icon="dashboard"></span> Overview</a>
-        <a href="#directory" id="allNav"><span class="nav-icon" data-icon="users"></span> All users</a>
-        <a href="#directory" id="recentNav"><span class="nav-icon" data-icon="clock"></span> Recently added</a>
-        <a href="#directory" id="publishedNav"><span class="nav-icon" data-icon="globe"></span> Published profiles</a>
-        <a href="#directory" id="privateNav" hidden><span class="nav-icon" data-icon="lock"></span> Private profiles</a>
+        <a class="nav-active" href="#overview" data-view="overview" aria-current="location"><span data-icon="dashboard"></span> Overview</a>
+        <a href="#board" data-view="profiles"><span data-icon="users"></span> Employees</a>
+        <a href="#board" data-view="all"><span data-icon="board"></span> Learning board</a>
+        <a href="#board" data-view="active"><span data-icon="clock"></span> In progress</a>
+        <a href="#board" data-view="completed"><span data-icon="check"></span> Completed</a>
       </nav>
       <div class="side-divider"></div>
-      <p class="menu-label">Management</p>
-      <button id="sidebarAdd" class="side-action" type="button"><span class="nav-icon" data-icon="add"></span>Add user</button>
-      <button id="sidebarAccount" class="side-action" type="button"><span class="nav-icon" data-icon="settings"></span>Account &amp; access</button>
-      <div class="sidebar-bottom"><span class="workspace-mark" aria-hidden="true"><span data-icon="shield"></span></span><div><strong>User management</strong><small id="workspaceRole">Guest workspace</small></div></div>
+      <p class="menu-label">MANAGEMENT</p>
+      <button id="sidebarAssign" class="side-action" type="button"><span data-icon="add"></span> Assign training</button>
+      <div class="sidebar-bottom"><span class="workspace-icon" data-icon="shield"></span><div><b>Learning workspace</b><small id="workspaceRole">Guest access</small></div></div>
     </aside>
-
-    <main id="overview" class="workspace">
-      <section class="welcome page-heading" aria-label="Dashboard overview">
-        <div class="welcome-copy"><h1>Users dashboard</h1><p>Manage user profiles, contact details and profile visibility.</p>
-          <button id="browseDirectory" type="button" class="welcome-link">Browse directory <span data-icon="arrow"></span></button>
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>Dashboard</strong></div>
+        <label class="search"><span data-icon="search"></span><input type="search" id="searchInput" placeholder="Search employees or training" aria-label="Search employees or training"></label>
+        <div class="header-right">
+          <span class="connection" id="connection"><i></i> Connecting</span>
+          <span class="account-mark" id="accountMark" aria-hidden="true">G</span>
+          <button id="adminButton" class="secondary" type="button">Admin sign in</button>
         </div>
-        <button id="addUser" class="primary" type="button"><span data-icon="add"></span> Add user</button>
-      </section>
+      </header>
+      <main class="workspace" id="overview">
+        <section class="page-intro">
+          <div><h1>Employee development</h1><p>Manage employee learning goals, track their skills and monitor training progress.</p></div>
+          <button id="heroAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button>
+        </section>
+        <section class="stats" aria-label="Learning overview">
+          <article class="stat-card"><div class="stat-top"><span>Employees</span><span class="stat-icon mint" data-icon="users"></span></div><strong id="staffCount">—</strong><p>Team members</p></article>
+          <article class="stat-card"><div class="stat-top"><span>In progress</span><span class="stat-icon amber" data-icon="clock"></span></div><strong id="activeCount">—</strong><p>Unfinished training goals</p></article>
+          <article class="stat-card"><div class="stat-top"><span>Completed</span><span class="stat-icon green" data-icon="check"></span></div><strong id="completedCount">—</strong><p>Finished training goals</p></article>
+          <article class="stat-card"><div class="stat-top"><span>Completion rate</span><span class="stat-icon light" data-icon="chart"></span></div><strong id="completionRate">—</strong><div class="stat-progress"><div class="track"><span id="completionBar"></span></div><p>Share of all training completed</p></div></article>
+        </section>
 
-      <section class="stats" aria-label="User statistics">
-        <article class="stat"><div class="stat-top"><span>Total users</span><span class="metric-icon people" data-icon="users"></span></div><strong id="totalUsers">—</strong><p>Accessible directory profiles</p></article>
-        <article class="stat"><div class="stat-top"><span>New this week</span><span class="metric-icon recent" data-icon="clock"></span></div><strong id="recentUsers">—</strong><p>Added in the last 7 days</p></article>
-        <article class="stat"><div class="stat-top"><span>Locations</span><span class="metric-icon location" data-icon="pin"></span></div><strong id="locationCount">—</strong><p>Distinct user locations</p></article>
-        <article class="stat"><div class="stat-top"><span>Profile photos</span><span class="metric-icon photos" data-icon="image"></span></div><strong id="photoCount">—</strong><p id="photoCaption">Users with a profile photo</p></article>
-      </section>
-
-      <section id="directory" class="directory" aria-label="User directory">
-        <div class="directory-heading">
-          <div><h2 id="directoryTitle">User directory <span id="resultCount" class="count">—</span></h2><p id="accessNote">Published sample profiles only</p></div>
-          <button id="refreshButton" class="secondary" type="button"><span data-icon="refresh"></span> Refresh</button>
-        </div>
-        <div class="toolbar">
-          <div class="directory-tabs" aria-label="Profile filters">
-            <button type="button" class="filter-tab active" id="allTab" aria-pressed="true">All users</button>
-            <button type="button" class="filter-tab" id="recentTab" aria-pressed="false">Recent</button>
-            <button type="button" class="filter-tab" id="publishedTab" aria-pressed="false">Published</button>
-            <button type="button" class="filter-tab" id="privateTab" aria-pressed="false" hidden>Private</button>
-          </div>
-          <div class="filters">
-            <select id="locationFilter" aria-label="Filter location"><option value="">All locations</option></select>
-            <select id="sortFilter" aria-label="Sort users"><option value="name">Name A–Z</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-            <div class="view-toggle" aria-label="Directory layout">
-              <button id="gridButton" class="selected" aria-label="Grid view" aria-pressed="true" title="Grid view" type="button"><span data-icon="dashboard"></span></button>
-              <button id="listButton" aria-label="List view" aria-pressed="false" title="List view" type="button"><span data-icon="list"></span></button>
+        <section id="board" class="board" data-layout="profiles" data-status="all" aria-label="Employee directory">
+          <div class="board-heading">
+            <div><h2 id="boardTitle">Employee directory</h2><p id="boardCount">Loading employee profiles…</p></div>
+            <div class="board-actions">
+              <select id="statusFilter" aria-label="Filter training status"><option value="all">All training</option><option value="active">In progress</option><option value="completed">Completed</option></select>
+              <button class="secondary" id="refreshButton" type="button"><span data-icon="refresh"></span> Refresh</button>
             </div>
           </div>
-        </div>
-        <div id="message" class="message" role="status">Loading users…</div>
-        <div id="users" class="user-grid"></div>
-        <div class="directory-footer" id="pager" hidden><span id="pageInfo"></span><div><button id="prevPage" class="secondary" type="button">Previous</button><button id="nextPage" class="secondary" type="button">Next</button></div></div>
-      </section>
-    </main>
+          <div class="toolbar">
+            <nav id="teamFilters" class="team-tabs" aria-label="Filter departments"></nav>
+            <div class="view-toggle" aria-label="View options">
+              <button id="profileView" type="button" aria-pressed="true" title="Profile cards"><span data-icon="dashboard"></span> Profiles</button>
+              <button id="boardView" type="button" aria-pressed="false" title="Training board"><span data-icon="board"></span> Board</button>
+            </div>
+          </div>
+          <div class="board-labels" aria-hidden="true"><span>Employee profile</span><span>Training in progress</span><span>Completed training</span></div>
+          <p id="message" class="message" role="status">Loading employee information…</p>
+          <div id="staffRows"></div>
+          <div class="board-footer"><span id="accessNote">Guest preview · published demonstration profiles</span><button id="assignButton" class="text-button" type="button">Assign training <span data-icon="arrow"></span></button></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <dialog id="profileDialog">
-    <div class="dialog-heading"><h2>User profile</h2><button class="close" data-close="profileDialog" aria-label="Close" type="button">×</button></div>
+    <div class="dialog-header"><div><h2>Employee profile</h2><p>Skills and assigned learning goals</p></div><button type="button" class="close" data-close="profileDialog" aria-label="Close">×</button></div>
     <div id="profileBody"></div>
-    <div class="dialog-actions"><button id="profileDelete" type="button" class="danger-outline" hidden>Delete</button><button id="profileEdit" class="primary" type="button" hidden>Edit profile</button><button class="secondary" data-close="profileDialog" type="button">Close</button></div>
+    <div class="dialog-actions"><button id="profileAssign" class="primary" type="button"><span data-icon="add"></span> Assign training</button><button class="secondary" type="button" data-close="profileDialog">Close</button></div>
   </dialog>
 
-  <dialog id="editorDialog">
-    <div class="dialog-heading"><div><h2 id="editorTitle">Add user</h2><p>Enter the user's contact details.</p></div><button class="close" data-close="editorDialog" aria-label="Close" type="button">×</button></div>
-    <form id="userForm">
-      <div class="upload-row"><div id="photoPreview" class="avatar preview">?</div><label>Profile picture<input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP · up to 5 MB</small></label></div>
-      <label>Full name<input id="userName" maxlength="100" placeholder="Full name" required></label>
-      <label>Email address<input id="userEmail" type="email" maxlength="254" placeholder="name@example.com" required></label>
-      <div class="form-grid"><label>Location<input id="userCity" maxlength="120" placeholder="City, country" required></label><label>Phone<input id="userPhone" type="tel" maxlength="40" placeholder="+92 300 1234567" required></label></div>
-      <label class="publish"><input id="publicProfile" type="checkbox"> Publish this demo profile to guests (fictional data only)</label>
-      <p id="editorMessage" class="form-message" role="alert"></p>
-      <div class="dialog-actions"><button class="secondary" data-close="editorDialog" type="button">Cancel</button><button id="saveUser" class="primary" type="submit">Save user</button></div>
-    </form>
-  </dialog>
-  <dialog id="deleteDialog">
-    <div class="dialog-heading"><h2>Delete user?</h2><button class="close" data-close="deleteDialog" aria-label="Close" type="button">×</button></div>
-    <p id="deleteText"></p><p class="muted">This permanently removes the user profile from the directory.</p>
-    <p id="deleteMessage" class="form-message" role="alert"></p>
-    <div class="dialog-actions"><button class="secondary" data-close="deleteDialog" type="button">Cancel</button><button id="deleteUser" class="danger" type="button">Delete user</button></div>
+  <dialog id="goalDialog">
+    <div class="dialog-header">
+      <div><span id="detailKind" class="kind"></span><h2 id="detailTitle"></h2></div>
+      <button class="close" type="button" data-close="goalDialog" aria-label="Close">×</button>
+    </div>
+    <div class="detail-illustration"><span id="detailSymbol"></span><div><p>Assigned to</p><strong id="detailStaff"></strong></div></div>
+    <p id="detailDescription" class="description"></p>
+    <div class="detail-meta">
+      <div><span>Due date</span><b id="detailDate"></b></div>
+      <div><span>Duration</span><b id="detailMinutes"></b></div>
+      <div><span>Status</span><b id="detailStatus"></b></div>
+    </div>
+    <label class="progress-label" for="goalProgress">Learning progress <strong id="detailPercent"></strong></label>
+    <input type="range" id="goalProgress" min="0" max="100" step="1">
+    <p id="goalMessage" class="form-message" role="status"></p>
+    <div class="dialog-actions"><button class="secondary" data-close="goalDialog" type="button">Close</button><button class="primary" id="saveProgress" type="button">Save progress</button></div>
   </dialog>
 
   <dialog id="loginDialog">
-    <div class="dialog-heading"><div><h2>Administrator sign in</h2><p>Use your authorized email and password to manage users.</p></div><button class="close" data-close="loginDialog" aria-label="Close" type="button">×</button></div>
+    <div class="dialog-header">
+      <div><h2>Administrator sign in</h2><p>Sign in with your authorized account to manage learning goals.</p></div>
+      <button class="close" type="button" data-close="loginDialog" aria-label="Close">×</button>
+    </div>
     <form id="loginForm">
-      <label>Email<input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com" required></label>
-      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password" required></label>
-      <p id="loginMessage" class="form-message" role="status"></p>
+      <label>Work email<input id="loginEmail" type="email" placeholder="you@company.com" autocomplete="username" required></label>
+      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+      <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
       <button id="signInButton" class="primary full" type="submit">Sign in</button>
       <button id="resetLink" class="text-button full" type="button">Set or reset password</button>
-      <button id="magicLink" class="secondary full" type="button">Email me a sign-in link</button>
     </form>
   </dialog>
-  <dialog id="accountDialog">
-    <div class="dialog-heading"><h2>Your account</h2><button class="close" data-close="accountDialog" aria-label="Close" type="button">×</button></div>
-    <p id="accountEmail" class="account-email"></p>
-    <button id="changePassword" class="primary full" type="button">Set or change password</button>
-    <button id="accountSignOut" class="secondary full spaced" type="button">Sign out</button>
-  </dialog>
-  <dialog id="passwordDialog">
-    <div class="dialog-heading"><div><h2>Set your password</h2><p>Choose a unique password with at least 12 characters.</p></div><button class="close" data-close="passwordDialog" aria-label="Close" type="button">×</button></div>
-    <form id="passwordForm">
+
+  <dialog id="resetDialog">
+    <div class="dialog-header">
+      <div><h2>Set your password</h2><p>Choose a unique password with at least 12 characters.</p></div>
+      <button class="close" type="button" data-close="resetDialog" aria-label="Close">×</button>
+    </div>
+    <form id="resetForm">
       <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>
       <label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label>
-      <p id="passwordMessage" class="form-message" role="status"></p>
+      <p id="resetMessage" class="form-message" role="status" aria-live="polite"></p>
       <button id="savePassword" class="primary full" type="submit">Save password</button>
+    </form>
+  </dialog>
+
+  <dialog id="assignDialog">
+    <div class="dialog-header">
+      <div><h2>Assign training</h2><p>Choose an employee and give them a training task.</p></div>
+      <button class="close" type="button" data-close="assignDialog" aria-label="Close">×</button>
+    </div>
+    <form id="assignForm">
+      <label>Employee<select id="assignStaff" required></select></label>
+      <label>Training title<input id="assignTitle" maxlength="120" placeholder="e.g. Lead an effective team workshop" required></label>
+      <div class="form-grid">
+        <label>Resource type<select id="assignKind"><option>Article</option><option>Video</option><option>Course</option></select></label>
+        <label>Due date<input id="assignDate" type="date" required></label>
+      </div>
+      <label>Description<textarea id="assignDescription" rows="3" maxlength="400" required></textarea></label>
+      <label>Estimated minutes<input type="number" id="assignMinutes" value="20" min="1" max="1000" required></label>
+      <label class="publish"><input id="assignPublic" type="checkbox"> Share publicly (fictional learning data only)</label>
+      <p id="assignMessage" class="form-message" role="status"></p>
+      <button class="primary full" id="saveGoal" type="submit">Assign training</button>
     </form>
   </dialog>
   <div id="toast" role="status" hidden></div>
