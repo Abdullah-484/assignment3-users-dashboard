@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Publishable API key only. Database policies protect private records and writes.
 const SUPABASE_URL = "https://jvpclfmkzqdiwvaefiwm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_70idWtlEAPENuCAFyLqMww_wEHcxS-2";
 export const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -35,7 +34,7 @@ export async function getDashboard(isAdmin)
 
 async function saveRecord(table, id, values)
 {
-    // Create: database generates the primary key. Update: target one row by ID.
+
     const query = id == null
         ? db.from(table).insert(values)
         : db.from(table).update(values).eq("id", id);
@@ -56,7 +55,7 @@ export function saveTraining(id, values)
 
 export async function deleteUser(id, relatedCount)
 {
-    // Existing database function deletes linked training and user in one transaction.
+
     const result = await db.rpc("delete_education_employee",
     {
         target_staff_id: id,
@@ -71,8 +70,7 @@ export async function deleteTraining(id)
     if (result.error || !result.data) throw result.error || new Error("Training was not found.");
 }
 
-// Compress an uploaded profile photo; save the JPEG data in avatar_url.
-// This keeps profile images under the same private/public database policy.
+
 export async function preparePhoto(file)
 {
     if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
