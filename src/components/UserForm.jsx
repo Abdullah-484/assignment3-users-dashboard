@@ -1,142 +1,78 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { Avatar, Icon, Modal } from "./UI.jsx";
 import { preparePhoto } from "../supabase.js";
 
+const fields = [
+    ["name", "Full name", "text", 100, true],
+    ["role", "Job title", "text", 100, true],
+    ["team", "Department", "text", 80, true],
+    ["competency", "Key competency", "text", 120, true],
+    ["email", "Email address", "email", 160, false],
+    ["phone", "Phone number", "tel", 40, false],
+    ["location", "Location", "text", 120, false]
+];
+
 export function UserForm({ user, onSave, onClose, busy, error })
 {
-    const [form, setForm] = useState(user ? { ...user } :
-    {
-        name: "",
-        role: "",
-        team: "",
-        competency: "",
-        email: "",
-        phone: "",
-        location: "",
-        avatar_url: null,
-        skills: {},
-        is_public: false
-    });
-    const [skills, setSkills] = useState(() => Object.entries(form.skills || {}).map(([name, score], index) => (
-    {
-        id: index + 1,
-        name,
-        score
-    })));
-    const nextSkill = useRef(skills.length + 1);
+    const [form, setForm] = useState({ ...user, is_public: user?.is_public || false });
+    const [skills, setSkills] = useState(Object.entries(user?.skills || {}).map(([name, score], id) => ({ id, name, score })));
     const [photoBusy, setPhotoBusy] = useState(false);
-    const [localError, setLocalError] = useState("");
-    const [photoName, setPhotoName] = useState("");
-    const update = (field, value) =>
-    {
-        setForm(previous => (
-        {
-            ...previous,
-            [field]: value,
-            ...(["name", "email", "phone", "location", "avatar_url"].includes(field) && value !== previous[field] ? { is_public: false } : {})
-        }));
-    };
+    const [message, setMessage] = useState("");
 
-    async function changePhoto(event)
+    function change(name, value)
     {
-        const file = event.target.files?.[0];
-        event.target.value = "";
+        setForm(old => ({ ...old, [name]: value, ...(name === "is_public" ? {} : { is_public: false }) }));
+    }
+
+    async function photo(event)
+    {
+        const file = event.target.files[0];
         if (!file) return;
         setPhotoBusy(true);
-        setLocalError("");
-        try
-        {
-            const photo = await preparePhoto(file);
-            update("avatar_url", photo);
-            setPhotoName(file.name);
-        }
-        catch (error)
-        {
-            setLocalError(error.message || "The picture could not be prepared.");
-        }
-        finally
-        {
-            setPhotoBusy(false);
-        }
+        setMessage("");
+        try { change("avatar_url", await preparePhoto(file)); }
+        catch (err) { setMessage(err.message); }
+        finally { setPhotoBusy(false); }
     }
 
     function submit(event)
     {
         event.preventDefault();
-        setLocalError("");
-        const name = form.name.trim(), role = form.role.trim(), team = form.team.trim(), competency = form.competency.trim();
-        if (!name || !role || !team || !competency)
+        const values = { avatar_url: form.avatar_url || null, is_public: form.is_public };
+        for (const [name, label,,, required] of fields)
         {
-            setLocalError("Fill all required profile details.");
+            values[name] = String(form[name] || "").trim() || null;
+            if (required && !values[name]) { setMessage(label + " is required."); return; }
+        }
+        const names = skills.map(skill => skill.name.trim().toLowerCase());
+        if (names.some(name => !name) || new Set(names).size !== names.length)
+        {
+            setMessage("Use unique skill names.");
             return;
         }
-        const seen = new Set();
-        const entries = [];
-        for (const skill of skills)
-        {
-            const label = skill.name.trim();
-            const score = Number(skill.score);
-            if (!label || seen.has(label.toLowerCase()) || String(skill.score).trim() === "" || !Number.isInteger(score) || score < 0 || score > 100)
-            {
-                setLocalError("Use unique skill names and whole numbers from 0 to 100.");
-                return;
-            }
-            seen.add(label.toLowerCase());
-            entries.push([label, score]);
-        }
-        onSave(user?.id ?? null,
-        {
-            name, role, team, competency,
-            email: form.email?.trim() || null,
-            phone: form.phone?.trim() || null,
-            location: form.location?.trim() || null,
-            avatar_url: form.avatar_url || null,
-            skills: Object.fromEntries(entries),
-            is_public: form.is_public
-        });
+        values.skills = Object.fromEntries(skills.map(skill => [skill.name.trim(), Number(skill.score)]));
+        onSave(user?.id ?? null, values);
     }
 
-    const fields = [
-        ["name", "Full name", "text", 100, true],
-        ["role", "Job title", "text", 100, true],
-        ["team", "Department", "text", 80, true],
-        ["competency", "Key competency", "text", 120, true],
-        ["email", "Email address", "email", 160, false],
-        ["phone", "Phone number", "tel", 40, false],
-        ["location", "Location", "text", 120, false]
-    ];
-    return <Modal title={user ? "Edit user profile" : "Add new user"} subtitle={user ? "Update user #" + user.id : "A unique user ID is generated automatically."} busy={busy || photoBusy} onClose={onClose} wide>
+    return <Modal title={user ? "Edit user profile" : "Add new user"} onClose={onClose} busy={busy || photoBusy} wide>
         <form onSubmit={submit}>
             <div className="photo-editor">
                 <Avatar user={form} large />
-                <div>
-                    <label className="upload-button"><Icon name="upload" size={17} /> {photoBusy ? "Preparing photo…" : "Change profile picture"}
-                        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={changePhoto} disabled={busy || photoBusy} aria-label="Upload profile picture" />
-                    </label>
-                    <p className="small">{photoName || "JPG, PNG or WebP · up to 8 MB"}</p>
-                    {form.avatar_url && <button className="text-button" type="button" disabled={busy || photoBusy} onClick={() => { update("avatar_url", null); setPhotoName(""); }}>Remove picture</button>}
-                </div>
+                <div><label className="upload-button"><Icon name="upload" />{photoBusy ? "Preparing…" : "Change profile picture"}<input type="file" aria-label="Upload profile picture" accept="image/jpeg,image/png,image/webp" onChange={photo} disabled={busy || photoBusy} /></label>
+                    {form.avatar_url && <button type="button" className="text-button" onClick={() => change("avatar_url", null)}>Remove photo</button>}</div>
             </div>
             <div className="form-grid">
-                {fields.map(([field, label, type, maxLength, required]) => <label key={field}>{label}{required && <span className="required"> *</span>}
-                    <input name={field} type={type} maxLength={maxLength} required={required} value={form[field] ?? ""} onChange={event => update(field, event.target.value)} disabled={busy} />
-                </label>)}
+                {fields.map(([name, label, type, maxLength, required]) => <label key={name}>{label}<input name={name} type={type} value={form[name] || ""} onChange={e => change(name, e.target.value)} maxLength={maxLength} required={required} /></label>)}
             </div>
-            <div className="split skill-header">
-                <strong>Skills</strong>
-                <button type="button" className="outline-button" disabled={busy || skills.length >= 20} onClick={() => setSkills(previous => [...previous, { id: nextSkill.current++, name: "", score: "" }])}><Icon name="plus" size={15} /> Add skill</button>
-            </div>
+            <div className="split skill-header"><strong>Skills</strong><button type="button" className="outline-button" disabled={skills.length >= 20} onClick={() => setSkills(old => [...old, { id: Math.max(-1, ...old.map(s => s.id)) + 1, name: "", score: 0 }])}>+ Add skill</button></div>
             {skills.map(skill => <div className="skill-row" key={skill.id}>
-                <input aria-label="Skill name" placeholder="Skill name" required maxLength={60} value={skill.name} onChange={event => setSkills(previous => previous.map(item => item.id === skill.id ? { ...item, name: event.target.value } : item))} disabled={busy} />
-                <input aria-label="Skill score" placeholder="0–100" type="number" min="0" max="100" step="1" required value={skill.score} onChange={event => setSkills(previous => previous.map(item => item.id === skill.id ? { ...item, score: event.target.value } : item))} disabled={busy} />
-                <button type="button" className="icon-button danger" aria-label={"Remove " + (skill.name || "skill")} disabled={busy} onClick={() => setSkills(previous => previous.filter(item => item.id !== skill.id))}><Icon name="trash" size={17} /></button>
+                <input aria-label="Skill name" placeholder="Skill" maxLength={60} value={skill.name} onChange={e => setSkills(old => old.map(s => s.id === skill.id ? { ...s, name: e.target.value } : s))} required />
+                <input aria-label="Skill score" type="number" min="0" max="100" step="1" value={skill.score} onChange={e => setSkills(old => old.map(s => s.id === skill.id ? { ...s, score: e.target.value } : s))} required />
+                <button type="button" className="icon-button danger" aria-label="Remove skill" onClick={() => setSkills(old => old.filter(s => s.id !== skill.id))}><Icon name="trash" /></button>
             </div>)}
-            <label className="publish"><input type="checkbox" checked={form.is_public} onChange={event => update("is_public", event.target.checked)} disabled={busy} /><span>Show in public directory <small>Only fictional profiles and contact details should be made public.</small></span></label>
-            {(localError || error) && <p role="alert" className="error-message">{localError || error}</p>}
-            <div className="modal-actions">
-                <button type="button" className="outline-button" disabled={busy || photoBusy} onClick={onClose}>Cancel</button>
-                <button type="submit" className="primary" disabled={busy || photoBusy}>{busy ? "Saving…" : user ? "Save changes" : "Create user"}</button>
-            </div>
+            <label className="publish"><input type="checkbox" checked={form.is_public} onChange={e => change("is_public", e.target.checked)} /><span>Show in public directory<small>Only publish fictional profiles or information you have permission to share.</small></span></label>
+            {(message || error) && <p role="alert" className="error-message">{message || error}</p>}
+            <div className="modal-actions"><button className="outline-button" type="button" onClick={onClose} disabled={busy || photoBusy}>Cancel</button><button className="primary" disabled={busy || photoBusy}>{busy ? "Saving…" : user ? "Save changes" : "Create user"}</button></div>
         </form>
     </Modal>;
 }

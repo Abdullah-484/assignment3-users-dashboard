@@ -49,15 +49,15 @@ export function Avatar({ user, large = false })
     const [broken, setBroken] = useState(false);
     const url = safePhoto(user.avatar_url);
     useEffect(() => setBroken(false), [url]);
-    const initials = (user.name || "?").trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+    const initials = (user.name?.trim() || "?").split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
     return <div className={"avatar" + (large ? " large" : "")}>
         {url && !broken ? <img src={url} alt={user.name + " profile"} onError={() => setBroken(true)} referrerPolicy="no-referrer" /> : initials}
     </div>;
 }
 
-export function Progress({ value })
+export function Progress({ value, label = "Training completion" })
 {
-    return <div className="progress-track" role="progressbar" aria-label="Training completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(value)}>
+    return <div className="progress-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(value)}>
         <span style={{ width: Math.max(0, Math.min(100, Number(value) || 0)) + "%" }} />
     </div>;
 }

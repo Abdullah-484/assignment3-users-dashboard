@@ -1,189 +1,130 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { db, getDashboard, saveUser, saveTraining, deleteUser, deleteTraining } from "./supabase.js";
-import { Icon, Avatar, Modal, Stat } from "./components/UI.jsx";
+import { Icon, Avatar, Modal } from "./components/UI.jsx";
+import Overview from "./components/Overview.jsx";
 import { UserCard, Profile } from "./components/Users.jsx";
 import { UserForm } from "./components/UserForm.jsx";
 import { TrainingCard, TrainingForm, TrainingDetail } from "./components/Training.jsx";
 import { Login, ResetPassword } from "./components/Account.jsx";
-import "./App.css";
 import logo from "./assets/logo.svg";
+import "./App.css";
 
-const EMPTY = { users: [], goals: [] };
+const empty = { users: [], goals: [] };
+const pages = [
+    ["overview", "dashboard", "Dashboard"],
+    ["users", "users", "User directory"],
+    ["training", "training", "Training board"]
+];
 
 export default function App()
 {
+    const [page, setPage] = useState("overview");
     const [access, setAccess] = useState("checking");
-    const [data, setData] = useState(EMPTY);
+    const [data, setData] = useState(empty);
     const [status, setStatus] = useState("loading");
-    const [realtime, setRealtime] = useState(false);
-    const [section, setSection] = useState("overview");
     const [search, setSearch] = useState("");
     const [team, setTeam] = useState("all");
-    const [visibility, setVisibility] = useState("all");
-    const [sort, setSort] = useState("id");
     const [modal, setModal] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
     const [reload, setReload] = useState(0);
-    const accessRef = useRef("checking");
-    const sessionRef = useRef(null);
-    const requestRef = useRef(0);
     const pending = useRef(null);
     const recovery = useRef(new URLSearchParams(location.hash.slice(1)).get("type") === "recovery");
     const admin = access === "admin";
 
     useEffect(() =>
     {
-        let alive = true, version = 0;
-        const { data: listener } = db.auth.onAuthStateChange((event, session) =>
+        let active = true, version = 0, previous;
+        const { data: { subscription } } = db.auth.onAuthStateChange((event, session) =>
         {
             if (event === "PASSWORD_RECOVERY") recovery.current = true;
-            const userId = session?.user?.id ?? null;
-            if (event !== "PASSWORD_RECOVERY" && sessionRef.current === userId && accessRef.current !== "checking") return;
-            sessionRef.current = userId;
+            const id = session?.user.id || null;
+            if (id === previous && event !== "PASSWORD_RECOVERY") return;
+            previous = id;
             const current = ++version;
-            accessRef.current = "checking";
-            requestRef.current++;
             setAccess("checking");
-            setData(EMPTY);
+            setData(empty);
             setStatus("loading");
             setTimeout(async () =>
             {
-                let next = "guest";
-                if (session)
+                let allowed = false;
+                try
                 {
-                    try
+                    if (id)
                     {
-                        const check = await db.from("dashboard_admins").select("user_id").eq("user_id", userId).maybeSingle();
-                        if (!check.error && check.data) next = "admin";
+                        const { data, error } = await db.from("dashboard_admins").select("user_id").eq("user_id", id).maybeSingle();
+                        allowed = Boolean(data && !error);
                     }
-                    catch {}
                 }
-                if (!alive || current !== version) return;
-                accessRef.current = next;
-                setAccess(next);
-                if (next === "admin" && recovery.current)
+                catch {}
+                if (!active || current !== version) return;
+                setAccess(allowed ? "admin" : "guest");
+                if (allowed)
                 {
+                    setModal(recovery.current ? { type: "reset" } : pending.current);
                     recovery.current = false;
                     pending.current = null;
-                    setModal({ type: "reset" });
                 }
-                else if (next === "admin")
-                {
-                    const nextModal = pending.current;
-                    pending.current = null;
-                    setModal(previous => nextModal || (previous?.type === "login" ? null : previous));
-                }
-                else
-                {
-                    setModal(previous => previous?.type === "login" ? previous : null);
-                }
+                else setModal(old => old?.type === "login" ? old : null);
             }, 0);
         });
-        return () =>
-        {
-            alive = false;
-            listener.subscription.unsubscribe();
-        };
+        return () => { active = false; subscription.unsubscribe(); };
     }, []);
 
     useEffect(() =>
     {
         if (access === "checking") return;
-        let alive = true;
+        let active = true, request = 0;
         async function load()
         {
-            const current = ++requestRef.current;
+            const current = ++request;
             try
             {
-                const result = await getDashboard(admin);
-                if (alive && current === requestRef.current)
-                {
-                    setData(result);
-                    setStatus("ready");
-                }
+                const rows = await getDashboard(admin);
+                if (active && current === request) { setData(rows); setStatus("ready"); }
             }
             catch
             {
-                if (alive && current === requestRef.current)
-                {
-                    setStatus("error");
-                }
+                if (active && current === request) setStatus("error");
             }
         }
         load();
-        const channel = db.channel("skilltrack-users-" + access + "-" + Math.random().toString(36).slice(2))
-            .on("postgres_changes", { event: "*", schema: "public", table: "education_staff" }, load)
-            .on("postgres_changes", { event: "*", schema: "public", table: "education_goals" }, load)
-            .subscribe(state =>
+        const channel = db.channel("skilltrack-" + Math.random()).on("postgres_changes",
+            { event: "*", schema: "public", table: "education_staff" }, load).on("postgres_changes",
+            { event: "*", schema: "public", table: "education_goals" }, load).subscribe(state =>
             {
-                if (alive) setRealtime(state === "SUBSCRIBED");
-                if (alive && state === "SUBSCRIBED") load();
+                if (state === "SUBSCRIBED") load();
             });
         const timer = setInterval(load, 20000);
-        window.addEventListener("focus", load);
-        return () =>
-        {
-            alive = false;
-            clearInterval(timer);
-            window.removeEventListener("focus", load);
-            db.removeChannel(channel);
-            setRealtime(false);
-        };
+        return () => { active = false; clearInterval(timer); db.removeChannel(channel); };
     }, [access, admin, reload]);
 
-    useEffect(() =>
-    {
-        if (!notice) return;
-        const timer = setTimeout(() => setNotice(""), 4500);
-        return () => clearTimeout(timer);
-    }, [notice]);
-
-    const users = access === "checking" ? [] : data.users.filter(user => admin || user.is_public);
-    const ids = new Set(users.map(user => user.id));
-    const goals = data.goals.filter(goal => ids.has(goal.staff_id) && (admin || goal.is_public));
-    const teams = [...new Set(users.map(user => user.team))].sort();
-    const done = goals.filter(goal => goal.progress === 100).length;
-    const completion = goals.length ? Math.round(done / goals.length * 100) : 0;
-    const query = search.trim().toLowerCase();
-    const filtered = users.filter(user =>
-        (team === "all" || user.team === team) &&
-        (visibility === "all" || (visibility === "public" ? user.is_public : !user.is_public)) &&
-        [user.id, user.name, user.role, user.team, user.email, user.phone, user.location].some(value => String(value ?? "").toLowerCase().includes(query))
-    ).sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "team" ? a.team.localeCompare(b.team) || a.name.localeCompare(b.name) : a.id - b.id);
-    const userGoals = id => goals.filter(goal => goal.staff_id === id);
-
-    function open(next, requiresAdmin = false)
-    {
-        if (busy) return;
-        setError("");
-        if (requiresAdmin && !admin)
-        {
-            pending.current = next;
-            setModal({ type: "login" });
-        }
-        else setModal(next);
-    }
-    function close()
-    {
-        if (busy) return;
-        pending.current = null;
-        setError("");
-        setModal(null);
-    }
     function go(next)
     {
-        setSection(next);
+        setPage(next);
         setSearch("");
         setTeam("all");
-        setVisibility("all");
     }
-    function refresh()
+
+    function open(type, id, edit = false)
     {
-        setReload(value => value + 1);
+        setError("");
+        if (edit && !admin)
+        {
+            pending.current = { type, id };
+            setModal({ type: "login" });
+        }
+        else setModal({ type, id });
     }
-    async function mutation(action, success)
+
+    function close()
+    {
+        pending.current = null;
+        setModal(null);
+        setError("");
+    }
+
+    async function save(action)
     {
         if (!admin || busy) return;
         setBusy(true);
@@ -191,130 +132,94 @@ export default function App()
         try
         {
             await action();
-
-            if (accessRef.current === "admin")
-            {
-                setModal(null);
-                setNotice(success);
-                setSearch("");
-                setTeam("all");
-                setVisibility("all");
-                refresh();
-            }
+            close();
+            setReload(value => value + 1);
         }
-        catch
-        {
-            if (accessRef.current === "admin") setError("Unable to save this change. Refresh the data and try again.");
-        }
-        finally
-        {
-            setBusy(false);
-        }
+        catch (err) { setError(err.message || "Unable to save. Please try again."); }
+        finally { setBusy(false); }
     }
-    async function signOut()
+
+    async function logout()
     {
-        if (busy) return;
-        accessRef.current = "checking";
-        requestRef.current++;
+        close();
+        setData(empty);
         setAccess("checking");
-        setData(EMPTY);
-        setModal(null);
-        pending.current = null;
-        const result = await db.auth.signOut({ scope: "local" });
-        if (result.error)
-        {
-            setNotice("Sign out failed. Reload to retry.");
-            setAccess("guest");
-            accessRef.current = "guest";
-        }
+        setStatus("loading");
+        const { error } = await db.auth.signOut({ scope: "local" });
+        if (error) { setAccess("admin"); setStatus("error"); }
     }
 
-    const selectedUser = modal?.userId != null ? users.find(user => user.id === modal.userId) : null;
-    const selectedGoal = modal?.goalId != null ? goals.find(goal => goal.id === modal.goalId) : null;
-    const statsReady = status === "ready";
-    return <div className="shell">
-        <aside className="sidebar">
-            <a className="brand" href="#overview" onClick={() => go("overview")}><img className="logo" src={logo} alt="" />SkillTrack<span className="brand-dot">.</span></a>
-            <p className="menu-label">WORKSPACE</p>
-            <nav className="side-nav" aria-label="Dashboard navigation">
-                {[
-                    ["overview", "dashboard", "Dashboard"],
-                    ["users", "users", "User directory"],
-                    ["training", "training", "Training board"]
-                ].map(([name, icon, label]) => <button key={name} className={section === name ? "nav-active" : ""} onClick={() => go(name)} aria-current={section === name ? "page" : undefined}><Icon name={icon} />{label}</button>)}
-            </nav>
-            <div className="side-divider" />
-            <p className="menu-label">MANAGEMENT</p>
-            <button className="side-action" onClick={() => open({ type: "user-form" }, true)}><Icon name="plus" /> Add user</button>
-            <button className="side-action" onClick={() => open({ type: "training-form" }, true)}><Icon name="training" /> Assign training</button>
-            <div className="sidebar-bottom"><span className="workspace-icon"><Icon name="shield" /></span><div><strong>User workspace</strong><small>{admin ? "Administrator access" : "Guest access"}</small></div></div>
-        </aside>
-        <div className="main-shell">
-            <header className="topbar">
-                <span className="breadcrumb">Workspace <span>/</span> <strong>{section === "training" ? "Training" : section === "users" ? "Users" : "Dashboard"}</strong></span>
-                <label className="search"><Icon name="search" /><input type="search" aria-label="Search users" placeholder="Search by name, ID or department…" value={search} onChange={event => setSearch(event.target.value)} /></label>
-                <div className="header-right"><span className={"connection " + (status === "error" ? "offline" : "")}><i />{status === "error" ? "Offline" : realtime ? "Live sync" : status === "loading" ? "Connecting" : "Connected"}</span><span className="account-mark">{admin ? "A" : "G"}</span><button className="outline-button" disabled={access === "checking" || busy} onClick={() => admin ? signOut() : open({ type: "login" })}>{admin ? "Sign out" : "Admin sign in"}</button></div>
-            </header>
-            <main className="workspace" id="overview">
-                <section className="page-intro">
-                    <div><p className="eyebrow">PEOPLE & DEVELOPMENT</p><h1>{section === "training" ? "Training management" : section === "users" ? "User management" : "Dashboard overview"}</h1><p>Manage profiles, update user details and keep your team’s development in view.</p></div>
-                    <div className="hero-actions"><button className="outline-button" onClick={() => open({ type: "training-form" }, true)}><Icon name="plus" size={17} /> Assign training</button><button className="primary" onClick={() => open({ type: "user-form" }, true)}><Icon name="plus" size={17} /> Add user</button></div>
-                </section>
-                <section className="stats" aria-label="Dashboard statistics">
-                    <Stat label="Total users" value={statsReady ? users.length : "—"} detail="Registered profiles" icon="users" tone="mint" />
-                    <Stat label="Departments" value={statsReady ? teams.length : "—"} detail="Across the workspace" icon="team" tone="blue" />
-                    <Stat label="Active training" value={statsReady ? goals.length - done : "—"} detail="Goals in progress" icon="clock" tone="amber" />
-                    <Stat label="Completion rate" value={statsReady ? completion + "%" : "—"} detail={done + " training goals completed"} icon="check" tone="mint" />
-                </section>
-                <section className="board" aria-label={section === "training" ? "Training board" : "User directory"}>
-                    <div className="board-heading"><div><h2>{section === "training" ? "Training board" : "User directory"}</h2><p>{statsReady ? filtered.length + " of " + users.length + " users" : "Loading workspace…"}</p></div><button className="outline-button" onClick={refresh}><Icon name="refresh" size={17} /> Refresh</button></div>
-                    <div className="filters">
-                        <div className="team-tabs" aria-label="Department filters">
-                            <button className={team === "all" ? "selected" : ""} onClick={() => setTeam("all")}>All departments <span>{users.length}</span></button>
-                            {teams.map(name => <button key={name} className={team === name ? "selected" : ""} onClick={() => setTeam(name)}>{name} <span>{users.filter(user => user.team === name).length}</span></button>)}
-                        </div>
-                        <div className="filter-selects">
-                            {admin && <label><span className="sr-only">Visibility</span><select value={visibility} onChange={event => setVisibility(event.target.value)}><option value="all">All profiles</option><option value="public">Public profiles</option><option value="private">Private</option></select></label>}
-                            <label><span className="sr-only">Sort users</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="id">Sort by ID</option><option value="name">Name A–Z</option><option value="team">Department</option></select></label>
-                        </div>
+    const users = access === "checking" ? [] : data.users.filter(user => admin || user.is_public);
+    const goals = data.goals.filter(goal => (admin || goal.is_public) && users.some(user => user.id === goal.staff_id));
+    const departments = [...new Set(users.map(user => user.team))];
+    const filtered = users.filter(user => (team === "all" || user.team === team)
+        && [user.id, user.name, user.role, user.team, user.email, user.phone, user.location].some(value =>
+            String(value ?? "").toLowerCase().includes(search.trim().toLowerCase())));
+    const userGoals = id => goals.filter(goal => goal.staff_id === id);
+    const selectedUser = users.find(user => user.id === modal?.id);
+    const selectedGoal = goals.find(goal => goal.id === modal?.id);
+    const title = pages.find(item => item[0] === page)[2];
+
+    return (
+        <div className="shell">
+            <aside className="sidebar">
+                <button className="brand" onClick={() => go("overview")}><img src={logo} alt="" />SkillTrack.</button>
+                <nav className="side-nav">
+                    {pages.map(([name, icon, label]) =>
+                        <button key={name} className={page === name ? "nav-active" : ""} aria-current={page === name ? "page" : undefined} onClick={() => go(name)}><Icon name={icon} />{label}</button>
+                    )}
+                </nav>
+                <div className="sidebar-bottom"><Icon name="shield" /><div><strong>Workspace</strong><span>{admin ? "Administrator" : "Guest access"}</span></div></div>
+            </aside>
+
+            <main className="main-shell">
+                <header className="topbar">
+                    <span className="breadcrumb">Workspace / <strong>{title}</strong></span>
+                    <div className="header-right">
+                        <span className={"connection" + (status === "error" ? " offline" : "")}><i />{status === "error" ? "Connection issue" : status === "loading" ? "Connecting" : "Connected"}</span>
+                        <button className="outline-button" disabled={access === "checking" || busy} onClick={() => admin ? logout() : open("login")}>{admin ? "Sign out" : "Admin sign in"}</button>
                     </div>
-                    {status === "error" ? <div className="empty-state"><Icon name="refresh" size={30} /><h3>Unable to connect</h3><p>Check your internet connection and refresh the dashboard.</p><button className="primary" onClick={refresh}>Try again</button></div> : status === "loading" ? <div className="empty-state"><div className="spinner" /><p>Loading profiles…</p></div> : filtered.length === 0 ? <div className="empty-state"><Icon name="users" size={32} /><h3>No matching users</h3><p>Try another search or department.</p><button className="outline-button" onClick={() => { setSearch(""); setTeam("all"); setVisibility("all"); }}>Clear filters</button></div> : section === "training" ? <div className="training-board">
-                        {filtered.map(user => <article className="training-row" key={user.id}>
-                            <div className="training-person"><Avatar user={user} /><div><h3>{user.name}</h3><p>{user.role}</p><span className="small">ID #{user.id}</span><button className="text-button" onClick={() => open({ type: "profile", userId: user.id })}>View profile</button></div></div>
-                            <div><h4>In progress</h4>{userGoals(user.id).filter(goal => goal.progress < 100).map(goal => <TrainingCard key={goal.id} goal={goal} onClick={() => open({ type: "training", goalId: goal.id })} />)}{!userGoals(user.id).some(goal => goal.progress < 100) && <p className="muted">No active training</p>}</div>
-                            <div><h4>Completed</h4>{userGoals(user.id).filter(goal => goal.progress === 100).map(goal => <TrainingCard key={goal.id} goal={goal} onClick={() => open({ type: "training", goalId: goal.id })} />)}{!userGoals(user.id).some(goal => goal.progress === 100) && <p className="muted">No completed training</p>}</div>
-                        </article>)}
-                    </div> : <div className="user-grid">
-                        
-                        {filtered.map(user => <UserCard key={user.id} user={user} goals={userGoals(user.id)} admin={admin}
-                            onView={() => open({ type: "profile", userId: user.id })}
-                            onEdit={() => open({ type: "user-form", userId: user.id }, true)}
-                            onDelete={() => open({ type: "delete-user", userId: user.id }, true)} />)}
-                    </div>}
-                    <footer className="board-footer"><span><Icon name="shield" size={16} /> {admin ? "Administrator access · manage user records" : "Guest access · read-only public profiles"}</span><span>{realtime ? "Realtime synchronization enabled" : "Automatic refresh enabled"}</span></footer>
-                </section>
+                </header>
+                <div className="workspace">
+                    <section className="page-intro">
+                        <div><h1>{page === "overview" ? "Dashboard overview" : title}</h1><p>{page === "overview" ? "Track your team, departments and learning progress." : page === "users" ? "Manage employee profiles and contact information." : "Track assigned and completed training."}</p></div>
+                        <button className="primary" onClick={() => page === "training" ? open("training-form", undefined, true) : open("user-form", undefined, true)}><Icon name="plus" />{page === "training" ? "Assign training" : "Add user"}</button>
+                    </section>
+
+                    {status !== "ready" ? <section className="panel empty-state">
+                        <p>{status === "loading" ? "Loading workspace…" : "Unable to connect. Check your internet connection."}</p>
+                        {status === "error" && <button className="primary" onClick={() => setReload(value => value + 1)}>Retry</button>}
+                    </section> : page === "overview" ? <Overview users={users} goals={goals} onUsers={() => go("users")} onTraining={() => go("training")} onProfile={user => open("profile", user.id)} /> :
+                        <section className="panel directory">
+                            <div className="panel-heading">
+                                <h2>{page === "users" ? "All profiles" : "Assigned training"} <span className="count">{filtered.length}</span></h2>
+                                <div className="filters"><label className="search"><Icon name="search" /><input type="search" aria-label="Search users" placeholder="Search users..." value={search} onChange={e => setSearch(e.target.value)} /></label>
+                                    <select aria-label="Department" value={team} onChange={e => setTeam(e.target.value)}><option value="all">All departments</option>{departments.map(name => <option key={name}>{name}</option>)}</select></div>
+                            </div>
+                            {filtered.length === 0 ? <p className="empty-state">No matching users.</p> : page === "users" ? <div className="user-grid">
+                                {filtered.map(user => <UserCard key={user.id} user={user} goals={userGoals(user.id)} admin={admin} onView={() => open("profile", user.id)} onEdit={() => open("user-form", user.id, true)} onDelete={() => open("delete-user", user.id, true)} />)}
+                            </div> : <div className="training-board">
+                                {filtered.map(user => <article className="training-row" key={user.id}>
+                                    <button className="training-person" onClick={() => open("profile", user.id)}><Avatar user={user} /><div><h3>{user.name}</h3><p>{user.role}</p></div></button>
+                                    {[false, true].map(done => <div className="training-column" key={String(done)}><h4>{done ? "Completed" : "In progress"}</h4>
+                                        {userGoals(user.id).filter(goal => (goal.progress === 100) === done).map(goal => <TrainingCard key={goal.id} goal={goal} onClick={() => open("training", goal.id)} />)}
+                                        {!userGoals(user.id).some(goal => (goal.progress === 100) === done) && <p className="muted">No training</p>}
+                                    </div>)}
+                                </article>)}
+                            </div>}
+                        </section>}
+                </div>
             </main>
+
+            {modal?.type === "login" && <Login onClose={close} />}
+            {modal?.type === "reset" && admin && <ResetPassword onClose={close} />}
+            {modal?.type === "user-form" && admin && (modal.id == null || selectedUser) && <UserForm key={modal.id ?? "new"} user={selectedUser} busy={busy} error={error} onClose={close} onSave={(id, values) => save(() => saveUser(id, values))} />}
+            {modal?.type === "profile" && selectedUser && <Profile user={selectedUser} goals={userGoals(selectedUser.id)} admin={admin} onClose={close}
+                onEdit={() => open("user-form", selectedUser.id, true)} onDelete={() => open("delete-user", selectedUser.id, true)} onAssign={() => open("assign-user", selectedUser.id, true)} onGoal={goal => open("training", goal.id)} />}
+            {admin && ((modal?.type === "training-form" && (modal.id == null || selectedGoal)) || (modal?.type === "assign-user" && selectedUser)) && <TrainingForm key={modal.type + modal.id} goal={modal.type === "training-form" ? selectedGoal : null} userId={modal.type === "assign-user" ? modal.id : undefined} users={users} busy={busy} error={error} onClose={close} onSave={(id, values) => save(() => saveTraining(id, values))} />}
+            {modal?.type === "training" && selectedGoal && <TrainingDetail goal={selectedGoal} user={users.find(user => user.id === selectedGoal.staff_id)} admin={admin} onClose={close} onEdit={() => open("training-form", selectedGoal.id, true)} onDelete={() => open("delete-training", selectedGoal.id, true)} />}
+            {admin && modal?.type === "delete-user" && selectedUser && <Modal title="Delete user?" onClose={close} busy={busy}><p>Delete {selectedUser.name} and {userGoals(selectedUser.id).length} linked training records? This cannot be undone.</p>{error && <p className="error-message">{error}</p>}<div className="modal-actions"><button className="outline-button" disabled={busy} onClick={close}>Cancel</button><button className="danger solid" disabled={busy} onClick={() => save(() => deleteUser(selectedUser.id, userGoals(selectedUser.id).length))}>Delete permanently</button></div></Modal>}
+            {admin && modal?.type === "delete-training" && selectedGoal && <Modal title="Delete training?" onClose={close} busy={busy}><p>Delete {selectedGoal.title} permanently?</p>{error && <p className="error-message">{error}</p>}<div className="modal-actions"><button className="outline-button" disabled={busy} onClick={close}>Cancel</button><button className="danger solid" disabled={busy} onClick={() => save(() => deleteTraining(selectedGoal.id))}>Delete permanently</button></div></Modal>}
         </div>
-        {modal?.type === "login" && <Login onClose={close} />}
-        {modal?.type === "reset" && admin && <ResetPassword onClose={close} />}
-        {modal?.type === "user-form" && admin && (modal.userId == null || selectedUser) && <UserForm key={modal.userId ?? "new"} user={selectedUser} busy={busy} error={error} onClose={close} onSave={(id, values) => mutation(() => saveUser(id, values), id == null ? "User created successfully." : "Profile updated successfully.")} />}
-        {modal?.type === "profile" && selectedUser && <Profile user={selectedUser} goals={userGoals(selectedUser.id)} admin={admin} onClose={close}
-            onEdit={() => open({ type: "user-form", userId: selectedUser.id }, true)} onDelete={() => open({ type: "delete-user", userId: selectedUser.id }, true)}
-            onAssign={() => open({ type: "training-form", userId: selectedUser.id }, true)} onGoal={goal => open({ type: "training", goalId: goal.id })} />}
-        {modal?.type === "training-form" && admin && (modal.goalId == null || selectedGoal) && <TrainingForm key={modal.goalId ?? "new"} goal={selectedGoal} userId={modal.userId} users={users} busy={busy} error={error} onClose={close} onSave={(id, values) => mutation(() => saveTraining(id, values), id == null ? "Training assigned." : "Training updated.")} />}
-        {modal?.type === "training" && selectedGoal && <TrainingDetail goal={selectedGoal} user={users.find(user => user.id === selectedGoal.staff_id)} admin={admin} onClose={close}
-            onEdit={() => open({ type: "training-form", goalId: selectedGoal.id }, true)} onDelete={() => open({ type: "delete-training", goalId: selectedGoal.id }, true)} />}
-        {modal?.type === "delete-user" && admin && selectedUser && <Modal title="Delete user?" subtitle="This action cannot be undone." onClose={close} busy={busy}>
-            <p>Delete <strong>{selectedUser.name}</strong> (ID #{selectedUser.id}) and {userGoals(selectedUser.id).length} assigned training record(s)? This removes the profile, picture and linked training.</p>
-            {error && <p className="error-message" role="alert">{error}</p>}
-            <div className="modal-actions"><button className="outline-button" disabled={busy} onClick={close}>Cancel</button><button className="danger solid" disabled={busy} onClick={() => mutation(() => deleteUser(selectedUser.id, userGoals(selectedUser.id).length), "User deleted.")}>{busy ? "Deleting…" : "Delete permanently"}</button></div>
-        </Modal>}
-        {modal?.type === "delete-training" && admin && selectedGoal && <Modal title="Delete training?" onClose={close} busy={busy}>
-            <p>Delete <strong>{selectedGoal.title}</strong> and its progress permanently?</p>
-            {error && <p className="error-message" role="alert">{error}</p>}
-            <div className="modal-actions"><button className="outline-button" disabled={busy} onClick={close}>Cancel</button><button className="danger solid" disabled={busy} onClick={() => mutation(() => deleteTraining(selectedGoal.id), "Training deleted.")}>{busy ? "Deleting…" : "Delete permanently"}</button></div>
-        </Modal>}
-        {modal && ((["profile", "delete-user", "user-form"].includes(modal.type) && modal.userId != null && !selectedUser) || (["training", "delete-training", "training-form"].includes(modal.type) && modal.goalId != null && !selectedGoal)) && status === "ready" && <Modal title="Record no longer available" onClose={close}><p>It may have been removed or changed by another administrator.</p><button className="primary full" onClick={close}>Close</button></Modal>}
-        {notice && <div className="toast" role="status"><Icon name="check" />{notice}</div>}
-    </div>;
+    );
 }
